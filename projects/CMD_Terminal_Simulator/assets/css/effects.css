@@ -211,6 +211,50 @@
     overflow-y: auto;      /* Show scroll bar automatically */
 }
 
+/* Ubuntu (GNOME Terminal / Yaru) style scroll bar: no arrow buttons, a trough
+   that blends into the terminal background, and a thin rounded grey slider
+   that thickens and brightens when hovered or dragged */
+#terminal-body::-webkit-scrollbar {
+    width: 14px;
+}
+
+#terminal-body::-webkit-scrollbar-button {
+    display: none;
+}
+
+#terminal-body::-webkit-scrollbar-track,
+#terminal-body::-webkit-scrollbar-corner {
+    background: rgb(48,10,36);
+}
+
+#terminal-body::-webkit-scrollbar-thumb {
+    min-height: 40px;
+    border-radius: 7px;
+    border: 4px solid transparent;     /* inset the slider from the edges */
+    background-clip: padding-box;
+    background-color: rgba(255,255,255,0.35);
+}
+
+#terminal-body::-webkit-scrollbar-thumb:hover {
+    border-width: 3px;
+    background-color: rgba(255,255,255,0.55);
+}
+
+#terminal-body::-webkit-scrollbar-thumb:active {
+    border-width: 3px;
+    background-color: rgba(255,255,255,0.75);
+}
+
+/* Firefox has no ::-webkit-scrollbar; give it the closest match. Kept inside
+   @supports so Chromium (which also understands scrollbar-color) keeps the
+   rounded slider above. */
+@supports (-moz-appearance: none) {
+    #terminal-body {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255,255,255,0.35) rgb(48,10,36);
+    }
+}
+
 #terminal-body span::selection {
     background: white    ; 
     color: rgb(48,10,36) !important;
