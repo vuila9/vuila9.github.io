@@ -197,6 +197,11 @@ class Directory {
         if (!this.hasChildren(directory_name)) {
             return false;
         }
+        // a subdirectory's '..' is a hard link to this directory, so removing one drops the link count (undoes addDirectory)
+        if (this.getChildren(directory_name) instanceof Directory) {
+            this.hardlink -= 1;
+            this.getChildren('.')?.setDirectoryHardlink(this.hardlink);
+        }
         this.setChildren(this.getChildren().filter(filenode => filenode.getName() !== directory_name));
         return true;
     }

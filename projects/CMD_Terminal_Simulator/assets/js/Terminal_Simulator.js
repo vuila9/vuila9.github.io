@@ -338,6 +338,115 @@ function START_UBUNTU_TERMINAL() {
         return 'No such file or directory';
     }
 
+    // 'a/b//' -> 'a/b', but '///' -> '/' so the root keeps its name
+    function stripTrailingSlashes(path) {
+        const stripped = path.replace(/\/+$/, '');
+        return (stripped === '' && path !== '') ? '/' : stripped;
+    }
+
+    // Walks a path up to its closest ancestor that still exists, used when rmdir removes the working or home directory.
+    function closestExistingDir(path) {
+        while (path.length > 1 && !goToDir(path))
+            path = path.slice(0, path.lastIndexOf('/')) || '/';
+        return path;
+    }
+
+    // mkdir: creates the directory at 'path' (any path, its parent must already exist).
+    // Returns '' on success, otherwise the reason it failed. With parents (-p), an existing directory is not an error.
+    function makeDirectory(path, permission, parents=false) {
+        const resolved = resolvePath(stripTrailingSlashes(path));
+        if (!resolved.error)
+            return (parents && resolved.node instanceof Directory) ? '' : 'File exists';
+        if (!resolved.parent) // something before the last component is missing, not a directory or not accessible
+            return pathErrorMessage(resolved.error);
+        if (!SUDO && !permissionCheck(resolved.parent, 'w'))
+            return 'Permission denied';
+        const owner = (SUDO) ? 'root' : CURRENT_USER.getUsername();
+        resolved.parent.addDirectory(new Directory(resolved.name, owner, permission, resolved.parent));
+        return '';
+    }
+
+    // mkdir -p: creates every missing directory along 'path', one component at a time.
+    // Missing parents get the default permission, only the last directory gets 'permission' (like mkdir -p -m).
+    // Returns null on success, otherwise {path, error} naming the component that could not be created.
+    function makeDirectories(path, permission) {
+        const parts = stripTrailingSlashes(path).split('/');
+        for (let i = 0; i < parts.length; i++) {
+            if (parts[i] === '')
+                continue;
+            const prefix = parts.slice(0, i + 1).join('/');
+            const is_last = (i == parts.length - 1);
+            const resolved = resolvePath(prefix);
+            if (!is_last && resolved.node instanceof File) // can't create anything inside a file
+                return {path: path, error: 'Not a directory'};
+            const error = makeDirectory(prefix, (is_last) ? permission : DEFAULT_DIR_PERMISSION, true);
+            if (error)
+                return {path: prefix, error: error};
+        }
+        return null;
+    }
+
+    // rmdir: removes the empty directory at 'path' (any path).
+    // Returns '' on success, otherwise the reason it failed.
+    function removeDirectory(path) {
+        path = stripTrailingSlashes(path);
+        const last = path.split('/').pop();
+        if (last === '.')
+            return 'Invalid argument';
+        if (last === '..')
+            return 'Directory not empty';
+        const resolved = resolvePath(path);
+        if (resolved.error)
+            return pathErrorMessage(resolved.error);
+        const node = resolved.node;
+        if (!(node instanceof Directory))
+            return 'Not a directory';
+        if (node === ROOT_DIR)
+            return 'Device or resource busy';
+        if (node.getChildren().length > 2) // '.' and '..' are always there
+            return 'Directory not empty';
+        const parent = parentDirOf(resolved.path);
+        if (!SUDO && !permissionCheck(parent, 'w'))
+            return 'Permission denied';
+        parent.removeFilenode(node.getName());
+        return '';
+    }
+
+    // The directory holding the filenode at a simplified path from resolvePath, ex: '/home/vuila9' -> the 'home' Directory
+    function parentDirOf(simplified_path) {
+        return goToDir(simplified_path.slice(0, simplified_path.lastIndexOf('/')) || '/');
+    }
+
+    // rm: removes 'node' from 'parent'. A directory is emptied first (rm -r), which needs r and x on it to list
+    // and enter it, then w on it to delete what is inside. Like the real rm, whatever can be removed is removed,
+    // and every failure is pushed onto 'errors' as [display_path, reason]. Returns true if 'node' is gone.
+    function removeTree(parent, node, display_path, errors) {
+        if (node instanceof Directory) {
+            if (!SUDO && !(permissionCheck(node, 'r') && permissionCheck(node, 'x'))) {
+                errors.push([display_path, 'Permission denied']);
+                return false;
+            }
+            let emptied = true;
+            for (const child of node.getChildren().slice()) { // copy, the list shrinks while removing
+                if (child.getName() == '.' || child.getName() == '..')
+                    continue;
+                const child_path = display_path.replace(/\/+$/, '') + '/' + child.getName();
+                if (!removeTree(node, child, child_path, errors))
+                    emptied = false;
+            }
+            if (!emptied) {
+                errors.push([display_path, 'Directory not empty']);
+                return false;
+            }
+        }
+        if (!SUDO && !permissionCheck(parent, 'w')) {
+            errors.push([display_path, 'Permission denied']);
+            return false;
+        }
+        parent.removeFilenode(node.getName());
+        return true;
+    }
+
     function goToDir(dir) {
         // dir = '/path/to/dir' == '/path/to/dir/' 
         // since all dir start with / and either end with / or a dir name, this will generalize the dir into a simple array
@@ -408,9 +517,9 @@ function START_UBUNTU_TERMINAL() {
         manual.push({'touch':`<br><span>touch: change file timestamps`});
         manual.push({'echo':`<br><span>echo: display a line of text`});
         manual.push({'cat':`<br><span>cat: concatenate files and print on the standard output`});
-        manual.push({'rm':`<br><span>rm: (-r, -f, -rf) remove files or directories (remove directory, ignore nonexistent filenode, both)`});
-        manual.push({'mkdir':`<br><span>mkdir (-m ###): make directories (specify permission in octal)`});
-        manual.push({'rmdir':`<br><span>rmdir: remove the directory(ies), if they are empty`});
+        manual.push({'rm':`<br><span>rm (-r, -f, -d, -rf): remove files or directories (remove directory and its contents, ignore nonexistent filenode, remove empty directory, combine options)`});
+        manual.push({'mkdir':`<br><span>mkdir (-p, -m ###): make directories (create missing parents, specify permission in octal)`});
+        manual.push({'rmdir':`<br><span>rmdir (-p): remove the directory(ies), if they are empty (also remove each parent in the path)`});
         manual.push({'sudo':`<br><span>sudo: a powerful command add-on that lets you bypass almost any restriction (use with caution)`});
         manual.push({'su':`<br><span>su: simply change to another available user`});
         manual.push({'adduser':`<br><span>adduser: add users, must be used with sudo`});
@@ -763,135 +872,249 @@ function START_UBUNTU_TERMINAL() {
 
             case 'mkdir':
                 if (command_components.includes('--help')) {
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: option supported: -m; syntax: ${command_name} -m 777 dir_name</span>`;
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: can only create directories in the current/working directory, no nesting allowed</span>`;
+                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: options supported -p, -m; syntax: ${command_name} [-p] [-m 755] path/to/dir_name</span>`;
+                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: -p creates any missing parent directories and does not complain if the directory already exists</span>`;
+                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: -m sets the permission (in octal) of the new directory</span>`;
                     break;
                 }
-                if (command_components[0] == '-m' && /^[0-7]{3}$/.test(command_components[1])) { // checking for -m ### form
-                    if (command_components.length > 3) break;
-                    if (command_components.length < 3) {
+                {
+                    let parents = false;
+                    let mode = DEFAULT_DIR_PERMISSION;
+                    let option_error = '';
+                    const operands = [];
+                    for (let i = 0; i < command_components.length && !option_error; i++) {
+                        const arg = command_components[i];
+                        let mode_arg = null;
+                        if (arg == '--parents')
+                            parents = true;
+                        else if (arg.startsWith('--mode='))
+                            mode_arg = arg.slice('--mode='.length);
+                        else if (arg.startsWith('--'))
+                            option_error = `unrecognized option '${arg}'`;
+                        else if (arg[0] == '-' && arg.length > 1) { // short options, can be combined: -p, -m 755, -pm 755, -m755
+                            for (let j = 1; j < arg.length; j++) {
+                                if (arg[j] == 'p')
+                                    parents = true;
+                                else if (arg[j] == 'm') {
+                                    mode_arg = arg.slice(j + 1) || command_components[++i];
+                                    if (mode_arg === undefined)
+                                        option_error = `option requires an argument -- 'm'`;
+                                    break;
+                                }
+                                else {
+                                    option_error = `invalid option -- '${arg[j]}'`;
+                                    break;
+                                }
+                            }
+                        }
+                        else
+                            operands.push(arg);
+
+                        if (mode_arg != null && !option_error) {
+                            if (/^0?[0-7]{3}$/.test(mode_arg))
+                                mode = mode_arg.slice(-3);
+                            else
+                                option_error = `invalid mode '${mode_arg}'`;
+                        }
+                    }
+                    if (option_error) {
+                        TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: ${option_error}</span>`;
+                        break;
+                    }
+                    if (!operands.length) {
                         TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: missing operand</span>`;
                         break;
                     }
-                    if (SUDO || permissionCheck(cur_dir, 'w')) {
-                        let owner = (SUDO) ? 'root' : CURRENT_USER.getUsername();
-                        if (!cur_dir.addDirectory(new Directory(command_components[2], owner, command_components[1], cur_dir)))
-                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot create directory '${command_components[2]}': File exists</span>`;
-                    }
-                    else
-                        TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot create directory '${command_components[2]}': Permission denied</span>`;
-                }
-                else if (command_components[0] == "~") {
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot create directory '${HOME_DIR}': File exists</span>`;
-                }
-                else {
-                    for (let i = 0; i < command_components.length; i++) {
-                        if (command_components[i][0] == '-') continue;
-                        if (command_components[i].includes("/")){
-                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot create nested directories</span>`;
-                            continue
+                    for (const operand of operands) {
+                        if (parents) {
+                            const failed = makeDirectories(operand, mode);
+                            if (failed)
+                                TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot create directory '${failed.path}': ${failed.error}</span>`;
                         }
-                        if (SUDO || permissionCheck(cur_dir, 'w')) {
-                            let owner = (SUDO) ? 'root' : CURRENT_USER.getUsername();
-                            if (!cur_dir.addDirectory(new Directory(command_components[i], owner, DEFAULT_DIR_PERMISSION, cur_dir)))
-                               TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot create directory '${command_components[i]}': File exists</span>`;
+                        else {
+                            const error = makeDirectory(operand, mode);
+                            if (error)
+                                TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot create directory '${operand}': ${error}</span>`;
                         }
-                        else
-                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot create directory '${command_components[i]}': Permission denied</span>`;
                     }
                 }
                 break;
 
             case 'rmdir':
                 if (command_components.includes('--help')) {
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: does not support any options; syntax: rmdir dir_name</span>`;
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: can only remove directory(ies) in the current/working directory, no nesting allowed</span>`;
+                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: option supported -p; syntax: ${command_name} [-p] path/to/dir_name</span>`;
+                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: only removes empty directories, -p also removes each parent in the path (rmdir -p a/b/c removes a/b/c, a/b, then a)</span>`;
                     break;
                 }
-                else if (command_components[0] == "~") {
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: failed to remove '${HOME_DIR}': No nesting allowed</span>`;
-                }
-                else if (command_components.includes('.') || command_components.includes('..'))
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: failed to remove '.' or '..': Invalid argument</span>`;
-
-                else {
-                    for (let i = 0; i < command_components.length; i++) {
-                        if (command_components[i].includes("/")){
-                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: failed to remove '${command_components[i]}': No nesting allowed</span>`;
-                            continue
+                {
+                    let parents = false;
+                    let option_error = '';
+                    const operands = [];
+                    for (const arg of command_components) {
+                        if (arg == '--parents')
+                            parents = true;
+                        else if (arg.startsWith('--'))
+                            option_error = `unrecognized option '${arg}'`;
+                        else if (arg[0] == '-' && arg.length > 1) {
+                            const invalid = arg.slice(1).split('').find(flag => flag != 'p');
+                            if (invalid)
+                                option_error = `invalid option -- '${invalid}'`;
+                            else
+                                parents = true;
                         }
-                        if (!cur_dir.getChildren(command_components[i]))
-                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: failed to remove '${command_components[i]}': No such file or directory</span>`;
-                        else if (cur_dir.getChildren(command_components[i]) instanceof File)
-                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: failed to remove '${command_components[i]}': Not a directory</span>`;
-                        else if (cur_dir.getChildren(command_components[i]).getChildren().length > 2)
-                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: failed to remove '${command_components[i]}': Directory not empty</span>`;
-
-                        else if (!SUDO && !permissionCheck(cur_dir, 'w')) 
-                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: failed to remove '${command_components[i]}': Permission denied</span>`;
-                            
-                        else if (!cur_dir.removeFilenode(command_components[i]))
-                               TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: failed to remove '${command_components[i]}': No such file or directory</span>`;
+                        else
+                            operands.push(arg);
+                        if (option_error)
+                            break;
                     }
+                    if (option_error) {
+                        TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: ${option_error}</span>`;
+                        break;
+                    }
+                    if (!operands.length) {
+                        TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: missing operand</span>`;
+                        break;
+                    }
+                    for (const operand of operands) {
+                        let target = stripTrailingSlashes(operand);
+                        let error = removeDirectory(target);
+                        if (error) {
+                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: failed to remove '${operand}': ${error}</span>`;
+                            continue;
+                        }
+                        while (parents) { // -p: keep removing the parent named in the path until it runs out (or one fails)
+                            const cut = target.lastIndexOf('/');
+                            if (cut <= 0) // 'a' has no parent left in the path, '/a' would be '/'
+                                break;
+                            target = target.slice(0, cut).replace(/\/+$/, '');
+                            if (!target)
+                                break;
+                            error = removeDirectory(target);
+                            if (error) {
+                                TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: failed to remove directory '${target}': ${error}</span>`;
+                                break;
+                            }
+                        }
+                    }
+                    // the working or home directory may have just been removed
+                    DIR = closestExistingDir(DIR);
+                    HOME_DIR = closestExistingDir(HOME_DIR);
                 }
                 break;
 
             case 'rm':
                 if (command_components.includes('--help')) {
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: option supported -r -f -rf; syntax: rm -r|-f|-rf dir/file_name</span>`;
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: can only remove file(s) or directory(ies) in the current/working directory, no nesting allowed</span>`;
+                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: options supported -r, -f, -d (can be combined, ex: -rf); syntax: ${command_name} [-rfd] path/to/file_or_dir</span>`;
+                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: -r removes directories and everything inside them, -d removes empty directories, -f ignores files that do not exist</span>`;
                     break;
                 }
-                if (!command_components.length) {
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: missing operand</span>`;
-                    break;
-                }
-                let f_flag = command_components[0].includes('-') && command_components[0].includes('f');
-                let r_flag = command_components[0].includes('-') && command_components[0].includes('r');
-                let com_compo = (r_flag || f_flag) ? command_components.slice(1) : command_components;
-                let og_size = cur_dir.getChildren().length;
-                if (com_compo[0] == "~") {
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot remove '${HOME_DIR}': No nesting allowed</span>`;
-                }
-                else if (com_compo.includes('.') || com_compo.includes('..'))
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot remove '.' or '..': Invalid argument</span>`;
-                else if (r_flag && f_flag && com_compo[0] == '/' && !com_compo.includes('--no-preserve-root')) {
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: it is dangerous to operate recursively on '/'</span>`;
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: use --no-preserve-root to override this failsafe</span>`;
-                }
-                else if (r_flag && f_flag && com_compo.includes('--no-preserve-root') && com_compo.includes('/')) {   // 👀
-                    if (!SUDO) {
-                        TERMINAL_CONSOLE.innerHTML += `<br><span>Only root may execute such a devastating command...</span>`;
+                {
+                    let f_flag = false;
+                    let r_flag = false;
+                    let d_flag = false;
+                    let no_preserve_root = false;
+                    let option_error = '';
+                    let end_of_options = false; // everything after '--' is a name, even if it starts with '-'
+                    const operands = [];
+                    for (const arg of command_components) {
+                        if (end_of_options || arg[0] != '-' || arg == '-')
+                            operands.push(arg);
+                        else if (arg == '--')
+                            end_of_options = true;
+                        else if (arg == '--recursive')
+                            r_flag = true;
+                        else if (arg == '--force')
+                            f_flag = true;
+                        else if (arg == '--dir')
+                            d_flag = true;
+                        else if (arg == '--no-preserve-root')
+                            no_preserve_root = true;
+                        else if (arg == '--preserve-root')
+                            no_preserve_root = false;
+                        else if (arg.startsWith('--'))
+                            option_error = `unrecognized option '${arg}'`;
+                        else {
+                            for (const flag of arg.slice(1)) {
+                                if (flag == 'r' || flag == 'R')
+                                    r_flag = true;
+                                else if (flag == 'f')
+                                    f_flag = true;
+                                else if (flag == 'd')
+                                    d_flag = true;
+                                else {
+                                    option_error = `invalid option -- '${flag}'`;
+                                    break;
+                                }
+                            }
+                        }
+                        if (option_error)
+                            break;
+                    }
+                    if (option_error) {
+                        TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: ${option_error}</span>`;
                         break;
                     }
-                    TERMINAL_CONSOLE.innerHTML += `<br><span><img src="../../assets/img/misc/whatmini.gif" alt=""/> DON'T DO IT!</span>`;
-                    SU_TARGET = 'root';
-                    PASSWORD_IN_PROGRESS = true;
-                    SELF_DESTRUCT = true;
-                }
-                else {
-                    for (let i = 0; i < com_compo.length; i++) {
-                        if (com_compo[i].includes("/")){
-                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot remove '${com_compo[i]}': No nesting allowed</span>`;
-                            continue
-                        }
-                        if (cur_dir.getChildren(com_compo[i]) instanceof Directory){
-                            if (!f_flag && !r_flag) {
-                                TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot remove '${com_compo[i]}': Is a directory</span>`;
-                            }
-                            if (!r_flag)
-                                continue;
-                        }
-                        if (!SUDO && !permissionCheck(cur_dir, 'w')) 
-                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot remove '${com_compo[i]}': Permission denied</span>`;
-                            
-                        else if (!cur_dir.removeFilenode(com_compo[i]) && !f_flag)
-                               TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot remove '${com_compo[i]}': No such file or directory</span>`;
+                    if (!operands.length) {
+                        if (!f_flag) // rm -f with nothing to remove is fine
+                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: missing operand</span>`;
+                        break;
                     }
-                }
-                if (og_size > cur_dir.getChildren().length) {
-                    if (!goToDir(HOME_DIR))
-                        HOME_DIR = DIR;
+
+                    let self_destruct = false;
+                    for (const operand of operands) {
+                        const last = stripTrailingSlashes(operand).split('/').pop();
+                        const resolved = resolvePath(operand);
+                        if (resolved.error) {
+                            // -f only hides "it isn't there" errors, never "you can't"
+                            if (!f_flag || resolved.error == 'EACCES')
+                                TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot remove '${operand}': ${pathErrorMessage(resolved.error)}</span>`;
+                            continue;
+                        }
+                        const node = resolved.node;
+                        if (node instanceof Directory && !r_flag) {
+                            if (!d_flag)
+                                TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot remove '${operand}': Is a directory</span>`;
+                            else if (last == '.' || last == '..')
+                                TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: refusing to remove '.' or '..' directory: skipping '${operand}'</span>`;
+                            else { // -d: same as rmdir
+                                const error = removeDirectory(operand);
+                                if (error)
+                                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot remove '${operand}': ${error}</span>`;
+                            }
+                            continue;
+                        }
+                        if (last == '.' || last == '..') {
+                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: refusing to remove '.' or '..' directory: skipping '${operand}'</span>`;
+                            continue;
+                        }
+                        if (node === ROOT_DIR) {
+                            if (no_preserve_root) { // 👀
+                                self_destruct = true;
+                                break;
+                            }
+                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: it is dangerous to operate recursively on '/'</span>`;
+                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: use --no-preserve-root to override this failsafe</span>`;
+                            continue;
+                        }
+                        const errors = [];
+                        removeTree(parentDirOf(resolved.path), node, operand, errors);
+                        for (const [path, reason] of errors)
+                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot remove '${path}': ${reason}</span>`;
+                    }
+
+                    if (self_destruct) {
+                        if (!SUDO)
+                            TERMINAL_CONSOLE.innerHTML += `<br><span>Only root may execute such a devastating command...</span>`;
+                        else {
+                            TERMINAL_CONSOLE.innerHTML += `<br><span><img src="../../assets/img/misc/whatmini.gif" alt=""/> DON'T DO IT!</span>`;
+                            SU_TARGET = 'root';
+                            PASSWORD_IN_PROGRESS = true;
+                            SELF_DESTRUCT = true;
+                        }
+                    }
+                    // the working or home directory may have just been removed
+                    DIR = closestExistingDir(DIR);
+                    HOME_DIR = closestExistingDir(HOME_DIR);
                 }
                 break;
 

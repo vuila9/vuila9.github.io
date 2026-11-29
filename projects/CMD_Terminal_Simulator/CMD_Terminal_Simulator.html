@@ -90,9 +90,9 @@
 									<li><span class="effect-span"><b>touch</b>: create new file</span></li>
 									<li><span class="effect-span"><b>echo</b>: display a line of text (can redirect the output into a file)</span></li>
 									<li><span class="effect-span"><b>cat</b>: print file content on the standard output</span></li>
-									<li><span class="effect-span"><b>rm</b>: remove files or directories (just dont try to remove '/' 🤫)</span></li>
-									<li><span class="effect-span"><b>mkdir</b>: create new directory</span></li>
-									<li><span class="effect-span"><b>rmdir</b>: remove empty directory</span></li>
+									<li><span class="effect-span"><b>rm</b>: remove files or directories anywhere by path (<b>-r</b>, <b>-f</b>, <b>-d</b>; just dont try to remove '/' 🤫)</span></li>
+									<li><span class="effect-span"><b>mkdir</b>: create new directory anywhere by path (<b>-p</b> creates missing parents, <b>-m</b> sets the permission)</span></li>
+									<li><span class="effect-span"><b>rmdir</b>: remove empty directory anywhere by path (<b>-p</b> also removes its parents)</span></li>
 									<li><span class="effect-span"><b>sudo</b>: execute a command as a super (root) user</span></li>
 									<li><span class="effect-span"><b>su</b>: change current active user</span></li>
 									<li><span class="effect-span"><b>adduser</b>: add new user</span></li>
@@ -126,7 +126,7 @@
 							<div class="expandable-content" id="future-improvement-content">
 								<ul>
 									<li><span class="effect-span">Optimize permission checking for <b>ls</b>, <b>cd</b></span></li>
-									<li><span class="effect-span">Upgrade <b>mkdir</b>, <b>rmdir</b>, <b>rm</b> to allow nesting file path to directory/file</span></li>
+									<li><span class="effect-span">Upgrade <b>touch</b> to allow nesting file path to directory/file</span></li>
 									<li><span class="effect-span">Add feature for command piping</span></li>
 									<li><span class="effect-span">Code optimizations, code reorganization</span></li>
 									<li><span class="effect-span">To be updated</span></li>
