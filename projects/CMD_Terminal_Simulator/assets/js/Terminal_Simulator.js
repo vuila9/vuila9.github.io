@@ -514,7 +514,7 @@ function START_UBUNTU_TERMINAL() {
         manual.push({'help': `<br><span>--help: add anywhere after the command to see available options and short guide`});
         manual.push({'ls':`<br><span>ls (-a, -l, -la): list directory contents (show hidden, show as list, show as both)`});
         manual.push({'cd':`<br><span>cd: change the working directory`});
-        manual.push({'touch':`<br><span>touch: change file timestamps`});
+        manual.push({'touch':`<br><span>touch (-c): change file timestamps, create the file if it does not exist (do not create any file)`});
         manual.push({'echo':`<br><span>echo: display a line of text`});
         manual.push({'cat':`<br><span>cat: concatenate files and print on the standard output`});
         manual.push({'rm':`<br><span>rm (-r, -f, -d, -rf): remove files or directories (remove directory and its contents, ignore nonexistent filenode, remove empty directory, combine options)`});
@@ -757,23 +757,66 @@ function START_UBUNTU_TERMINAL() {
 
             case 'touch':
                 if (command_components.includes('--help')) {
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: does not support any options; syntax: touch file_name</span>`;
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: can only create files in the current/working directory, no nesting allowed</span>`;
+                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: option supported -c; syntax: ${command_name} [-c] path/to/file_name</span>`;
+                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: creates the file if it does not exist yet (its parent directory must exist), -c never creates anything</span>`;
                     break;
                 }
-                let forbidden_characters = ['~', '-', '/', '$'];
-                for (let i = 0; i < command_components.length; i++) {
-                    if (forbidden_characters.includes(command_components[i][0])) continue;
-                    if (command_components[i].includes("/")){
-                        TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot touch nested files</span>`;
-                        continue
+                {
+                    let no_create = false;
+                    let option_error = '';
+                    let end_of_options = false; // everything after '--' is a name, even if it starts with '-'
+                    const operands = [];
+                    for (const arg of command_components) {
+                        if (end_of_options || arg[0] != '-' || arg == '-')
+                            operands.push(arg);
+                        else if (arg == '--')
+                            end_of_options = true;
+                        else if (arg == '--no-create')
+                            no_create = true;
+                        else if (arg.startsWith('--'))
+                            option_error = `unrecognized option '${arg}'`;
+                        else {
+                            for (const flag of arg.slice(1)) {
+                                if (flag == 'c')
+                                    no_create = true;
+                                else if (flag != 'a' && flag != 'm') { // -a/-m pick which timestamp to change, there are no timestamps (yet)
+                                    option_error = `invalid option -- '${flag}'`;
+                                    break;
+                                }
+                            }
+                        }
+                        if (option_error)
+                            break;
                     }
-                    if (SUDO || permissionCheck(cur_dir, 'w')) {
-                        let owner = (SUDO) ? 'root' : CURRENT_USER.getUsername();
-                        cur_dir.addFile(new File(command_components[i], owner, DEFAULT_FILE_PERMISSION, cur_dir));
+                    if (option_error) {
+                        TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: ${option_error}</span>`;
+                        break;
                     }
-                    else
-                        TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot touch '${command_components[i]}': Permission denied</span>`;
+                    if (!operands.length) {
+                        TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: missing file operand</span>`;
+                        break;
+                    }
+                    for (const operand of operands) {
+                        const resolved = resolvePath(operand);
+                        if (!resolved.error) {
+                            // it already exists: touch would only update its timestamps, which needs ownership or write permission
+                            const node = resolved.node;
+                            if (!SUDO && node.getOwner() != CURRENT_USER.getUsername() && !permissionCheck(node, 'w'))
+                                TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot touch '${operand}': Permission denied</span>`;
+                        }
+                        else if (resolved.parent) { // only the last component is missing, create it
+                            if (no_create)
+                                continue;
+                            if (SUDO || permissionCheck(resolved.parent, 'w')) {
+                                const owner = (SUDO) ? 'root' : CURRENT_USER.getUsername();
+                                resolved.parent.addFile(new File(resolved.name, owner, DEFAULT_FILE_PERMISSION, resolved.parent));
+                            }
+                            else
+                                TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot touch '${operand}': Permission denied</span>`;
+                        }
+                        else if (!no_create || resolved.error == 'EACCES')
+                            TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: cannot touch '${operand}': ${pathErrorMessage(resolved.error)}</span>`;
+                    }
                 }
                 break;
 
