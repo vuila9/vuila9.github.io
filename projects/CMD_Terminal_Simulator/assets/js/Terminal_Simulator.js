@@ -276,7 +276,9 @@ function START_UBUNTU_TERMINAL() {
     // Handles '.', '..', '~' (current user's home), '~user' (that user's home) and any number of extra '/'s.
     // Returns {node, path} where path is the simplified '/path/to/file', or {error} where error is 'ENOENT', 'ENOTDIR' or 'EACCES'.
     // If only the very last component is missing, {error, parent, name} is returned so the caller can create it (echo > newfile).
-    function resolvePath(path, sudo=SUDO) {
+    // dots_need_x: like the real kernel, also require x to look up '.' and '..' (ls). Left off for cd, since bash
+    // handles 'cd ..' as text, which is what lets you leave a chmod 000 directory.
+    function resolvePath(path, sudo=SUDO, dots_need_x=false) {
         if (path[0] === '~') {
             const tilde = path.split('/')[0];
             if (tilde === '~')
@@ -305,6 +307,8 @@ function START_UBUNTU_TERMINAL() {
             const cur = stack[stack.length - 1];
             if (!(cur instanceof Directory)) // cant go through a file, ex: file/..
                 return {error: 'ENOTDIR'};
+            if (dots_need_x && (part === '.' || part === '..') && !sudo && !permissionCheck(cur, 'x'))
+                return {error: 'EACCES'};
             if (part === '.')
                 continue;
             if (part === '..') {
@@ -694,43 +698,50 @@ function START_UBUNTU_TERMINAL() {
 
             case 'ls':
                 if (command_components.includes('--help')) {
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: options supported -l, -a, -la; syntax: ls -l|-a|-la dir/file_name</span>`;
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: use this command with any path/to/dir/file</span>`;
+                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: options supported -l, -a (can be combined, ex: -la); syntax: ls [-la] path/to/dir_or_file ...</span>`;
+                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: listing a directory needs r on it, -l details need x on it too; a file only needs x on the directories leading to it</span>`;
                     break;
                 }
-                if (command_components[0] == '-a') {           // ls -a 
-                    if (!command_components.slice(1).length) { // use on self
-                        if (SUDO || permissionCheck(goToDir(DIR), 'r'))
-                            printFileNodeName(cur_dir, '-a');
-                        else
-                            TERMINAL_CONSOLE.innerHTML += `<br><span>ls: cannot access '.': Permission denied</span>`;
+                {
+                    let long = false;
+                    let all = false;
+                    let option_error = '';
+                    let end_of_options = false; // everything after '--' is a name, even if it starts with '-'
+                    const operands = [];
+                    for (const arg of command_components) {
+                        if (end_of_options || arg[0] != '-' || arg == '-')
+                            operands.push(arg);
+                        else if (arg == '--')
+                            end_of_options = true;
+                        else if (arg == '--all')
+                            all = true;
+                        else if (arg.startsWith('--'))
+                            option_error = `unrecognized option '${arg}'`;
+                        else {
+                            for (const flag of arg.slice(1)) {
+                                if (flag == 'l')
+                                    long = true;
+                                else if (flag == 'a')
+                                    all = true;
+                                else {
+                                    option_error = `invalid option -- '${flag}'`;
+                                    break;
+                                }
+                            }
+                        }
+                        if (option_error)
+                            break;
                     }
-                    else                                       // use on a target(s)
-                        printAnyFileNodeInfo(command_components.slice(1), '-a');
-                    break;
-                }
-                else if (command_components[0] == null || command_components[0][0] != '-') { // ls - naked command with no option included
-                    if (!command_components.length) {          // use on self
-                        if (SUDO || permissionCheck(goToDir(DIR), 'r'))
-                            printFileNodeName(cur_dir);
-                        else
-                            TERMINAL_CONSOLE.innerHTML += `<br><span>ls: cannot access '.': Permission denied</span>`;
+                    if (option_error) {
+                        TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: ${option_error}</span>`;
+                        break;
                     }
-                    else                                       // use on a target(s)
-                        printAnyFileNodeInfo(command_components);
+                    const option = '-' + (long ? 'l' : '') + (all ? 'a' : '');
+                    if (operands.length)
+                        printAnyFileNodeInfo(operands, option);
+                    else // no operand lists the working directory
+                        printAnyFileNodeInfo(['.'], option, true);
                 }
-                else if (command_components[0].includes('-l') || command_components[0].includes('-a')) { // ls - list all visible directories in pwd in a list
-                    if (!command_components.slice(1).length) { // use on self
-                        if (SUDO || permissionCheck(goToDir(DIR), 'r'))
-                            printFilenodeInfoList(cur_dir, command_components[0]);
-                        else
-                            TERMINAL_CONSOLE.innerHTML += `<br><span>ls: cannot access '.': Permission denied</span>`;
-                    }
-                    else                                       // use on a target(s)
-                        printAnyFileNodeInfo(command_components.slice(1), command_components[0]);
-                }
-                else if (command_components[0].includes('-'))  // all invalid options
-                    TERMINAL_CONSOLE.innerHTML += `<br><span>${command_name}: unrecognized option '${command_components[0]}'</span>`;
                 break;
             
             case 'cd':
@@ -1404,31 +1415,31 @@ function START_UBUNTU_TERMINAL() {
             TERMINAL_CONSOLE.innerHTML += stringHTML;
         }
         //ls MAIN
-        function printAnyFileNodeInfo(dir_arr, option='') {
-            const bad_dir = [];
-            const bad_dir_message = []; // reason for each entry of bad_dir: no such file or not a directory
-            const denied_dir = [];
+        // implicit: the operand is the '.' of a bare 'ls', which opens the directory without looking it up first,
+        // so any permission problem reads "cannot open directory" instead of "cannot access"
+        function printAnyFileNodeInfo(dir_arr, option='', implicit=false) {
+            const access_errors = []; // the path itself could not be reached: missing, not a directory, no x along the way
+            const open_errors = [];   // reached a directory, but no r to read what is inside
             const good_dir_obj = [];
             const good_dir_name = [];
             for (let i = 0; i < dir_arr.length; i++) {
-                const resolved = resolvePath(dir_arr[i]);
-                if (resolved.error == 'EACCES')
-                    denied_dir.push(dir_arr[i]);
-                else if (resolved.error) {
-                    bad_dir.push(dir_arr[i]);
-                    bad_dir_message.push(pathErrorMessage(resolved.error));
+                const resolved = resolvePath(dir_arr[i], SUDO, true);
+                if (resolved.error) {
+                    if (implicit && resolved.error == 'EACCES')
+                        open_errors.push(`ls: cannot open directory '${dir_arr[i]}': Permission denied`);
+                    else
+                        access_errors.push(`ls: cannot access '${dir_arr[i]}': ${pathErrorMessage(resolved.error)}`);
                 }
-                else if (SUDO || permissionCheck(resolved.node, 'r')) 
+                // a file only needs x on the directories leading to it (already checked), a directory needs r to be listed
+                else if (resolved.node instanceof File || SUDO || permissionCheck(resolved.node, 'r'))
                     good_dir_obj.push(resolved.node), good_dir_name.push((dir_arr[i] == '~') ? HOME_DIR : dir_arr[i]);
-                else 
-                    denied_dir.push(dir_arr[i]);
+                else
+                    open_errors.push(`ls: cannot open directory '${dir_arr[i]}': Permission denied`);
             }
-            for (let i = 0; i < bad_dir.length; i++) 
-                TERMINAL_CONSOLE.innerHTML += `<br><span>ls: cannot access '${bad_dir[i]}': ${bad_dir_message[i]}</span>`;
-            
-            for (let i = 0; i < denied_dir.length; i++) 
-                TERMINAL_CONSOLE.innerHTML += `<br><span>ls: cannot access '${denied_dir[i]}': Permission denied</span>`;
-            
+            for (const error of access_errors.concat(open_errors))
+                TERMINAL_CONSOLE.innerHTML += `<br><span>${error}</span>`;
+            const bad_dir = access_errors.concat(open_errors); // any failed operand means the others get a 'name:' header
+
             let flag_file = true;
             for (let i = 0; i < good_dir_obj.length; i++) { // loop only File objects
                 if (good_dir_obj[i] instanceof File)  {
@@ -1454,9 +1465,11 @@ function START_UBUNTU_TERMINAL() {
                         printFileNodeName(good_dir_obj[i], option);
                     }
                     else {
-                        if (flag_dir || bad_dir.length > 0) 
+                        if (flag_dir || bad_dir.length > 0)
                             TERMINAL_CONSOLE.innerHTML += `<br><span>${good_dir_name[i]}:`;
-                        printFilenodeInfoList(good_dir_obj[i], option);
+                        // entries are shown as name_typed/entry in the errors, a bare 'ls' shows just the entry
+                        const prefix = (implicit) ? '' : stripTrailingSlashes(good_dir_name[i]).replace(/\/$/, '') + '/';
+                        printFilenodeInfoList(good_dir_obj[i], option, prefix);
                     }
                 }
             }
@@ -1490,11 +1503,35 @@ function START_UBUNTU_TERMINAL() {
             }
             return stringHTML;
         }
+        //ls -l in a directory without x: only the name and the type (directory or not) are known
+        function printUnknownFilenodeInfo(filenode) {
+            const maxUsername_length = Math.max(...Object.keys(USERS).map(username => username.length));
+            let stringHTML = (filenode instanceof Directory) ? 'd' : '-';
+            stringHTML += '?????????';
+            stringHTML += ' ' + '?'.padStart(3, ' ');
+            stringHTML += ' ' + '?'.padEnd(maxUsername_length, ' ');
+            stringHTML += ' ' + '?'.padStart(4, ' ');
+            if (filenode instanceof Directory)
+                stringHTML += ` <span class="terminal-directory">${filenode.getName()}</span>`;
+            else
+                stringHTML += ` ${filenode.getName()}`;
+            return stringHTML;
+        }
         //ls
-        function printFilenodeInfoList(cur_dir, option) {
+        function printFilenodeInfoList(cur_dir, option, prefix='') {
             let stringHTML = '';
-            if (option.length > 3) { // only support up to '-la'
-                TERMINAL_CONSOLE.innerHTML += `<br><span>ls: unrecognized option '${option}'</span>`;
+            if (!SUDO && !permissionCheck(cur_dir, 'x')) {
+                // r without x: the names can be read, but none of the entries can be looked at for their details
+                for (const filenode of cur_dir.getChildren()) {
+                    if (filenode.getName()[0] != '.' || option.includes('a'))
+                        TERMINAL_CONSOLE.innerHTML += `<br><span>ls: cannot access '${prefix}${filenode.getName()}': Permission denied</span>`;
+                }
+                TERMINAL_CONSOLE.innerHTML += `<br><span>total 0</span><br>`;
+                for (const filenode of cur_dir.getChildren()) {
+                    if (filenode.getName()[0] != '.' || option.includes('a'))
+                        stringHTML += `<span>${printUnknownFilenodeInfo(filenode)}</span><br>`;
+                }
+                TERMINAL_CONSOLE.innerHTML += stringHTML;
                 return;
             }
             let total_size = 0;
