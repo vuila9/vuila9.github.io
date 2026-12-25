@@ -7,12 +7,18 @@
 // pages (project_page_style.css) so it never covers a game or tool.
 //
 // Santa only flies on pages whose script tag names his image (the homepage):
-//   <script src="assets/js/snowfall.js" data-santa="assets/img/misc/santacart.png">
+//   <script src="assets/js/snowfall.js" data-santa="assets/img/theme/Christmas/santacart.png">
+//
+// It also dresses up the page: during the season, any element with data-christmas-src,
+// data-christmas-alt or data-christmas-i18n gets that value in place of its normal
+// src, alt or data-i18n (the homepage's logo and title use this).
 // ---------------------------------------------------------------------------
 (function () {
-    // The snow turns itself on for these dates every year (month is 1-12).
+    // The whole Christmas theme (snow, Santa, wreath and greeting) turns itself on for
+    // these dates every year, both days included. Outside them the site is back to normal,
+    // so nothing has to be removed or re-added. Dates use the visitor's clock; month is 1-12.
     const SEASON_START = { month: 12, day: 1 };
-    const SEASON_END = { month: 1, day: 6 };
+    const SEASON_END = { month: 1, day: 3 };
 
     const AREA_PER_FLAKE = 13000;      // one flake per this many px² of screen
     const MIN_FLAKES = 28;
@@ -48,6 +54,7 @@
 
     // Santa's flyover (times in seconds, sizes in px)
     const SANTA_IMAGE = document.currentScript?.dataset.santa; // drawn facing left
+    const SANTA_WIDTH = 180;                   // the same on every screen, reindeer included
     const SANTA_ZONE = 0.4;                    // he stays in this top share of the screen
     const SANTA_MAX_SLOPE = 0.45;              // steepest climb/descent of the arc
     const SANTA_FIRST_WAIT = 3;                // after the page loads
@@ -308,7 +315,7 @@
         // Where Santa is right now: the centre of the image, its size and its tilt.
         function getSantaPose({ direction, progress, arcShare, heightShare }) {
             const zone = height * SANTA_ZONE;
-            const santaWidth = Math.min(Math.max(width * 0.28, 180), 360, zone * 1.1);
+            const santaWidth = Math.min(SANTA_WIDTH, zone * 1.1);   // smaller only on very short screens
             const santaHeight = santaWidth * santaImage.naturalHeight / santaImage.naturalWidth;
             const travel = width + santaWidth;              // fully off-screen at both ends
 
@@ -455,5 +462,19 @@
         window.requestAnimationFrame(animate);
     }
 
-    if (isSnowSeason(new Date())) startSnow();
+    // This runs before i18n.js fills in the texts, so it only has to swap the keys.
+    function dressUpPage() {
+        document.documentElement.classList.add("christmas");    // for seasonal CSS
+        ["src", "alt", "i18n"].forEach(name => {
+            const attribute = name === "i18n" ? "data-i18n" : name;
+            document.querySelectorAll(`[data-christmas-${name}]`).forEach(element => {
+                element.setAttribute(attribute, element.getAttribute(`data-christmas-${name}`));
+            });
+        });
+    }
+
+    if (isSnowSeason(new Date())) {
+        dressUpPage();
+        startSnow();
+    }
 })();

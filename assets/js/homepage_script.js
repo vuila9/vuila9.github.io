@@ -7,6 +7,8 @@ document.addEventListener("DOMContentLoaded", function() {
 
     // Data for the articles. `titleKey`/`descKey` reference entries in the i18n
     // dictionary; the actual text is resolved at render time for the active language.
+    // To put a corner badge on a tile, add `badgeKey: "badge.newUpdate"` to its entry
+    // and a matching .tile-badge span to its static tile in index.html.
     const articlesData = [
         // {
         //     imageSrc: "assets/img/pic08.jpg",
@@ -18,10 +20,7 @@ document.addEventListener("DOMContentLoaded", function() {
             imageSrc: "projects/3D_Tree/apple-touch-icon.png",
             titleKey: "proj.tree3d.title",
             descKey: "proj.tree3d.desc",
-            link: "projects/3D_Tree/3D_Tree.html",
-            // Optional corner badge (i18n key). Delete this line to remove it —
-            // and the matching .tile-badge span on the static tile in index.html.
-            badgeKey: "badge.newUpdate"
+            link: "projects/3D_Tree/3D_Tree.html"
         },
         {
             imageSrc: "projects/Talk2Me/Talk2Me_icon.svg",
