@@ -31,6 +31,7 @@ const translations = {
         // --- Header / intro ---
         "home.logoTitle": "My name is Khoa Xuan Nguyen",
         "home.logoTitleChristmas": "Merry Christmas",
+        "home.logoTitleNewYear": "Happy New Year!",
         "home.christmasTreeBubble": "Tap me",
         "home.welcome": "Welcome to my portfolio!",
         "home.intro1": "This website provides an overview of my background and showcases all the projects I have created. Unless otherwise specified, most of these projects were developed using vanilla JavaScript, without the use of any frameworks or library.",
@@ -177,6 +178,7 @@ const translations = {
         // --- Header / intro ---
         "home.logoTitle": "Tôi tên là Nguyễn Xuân Khoa",
         "home.logoTitleChristmas": "Giáng Sinh vui vẻ",
+        "home.logoTitleNewYear": "Chúc Mừng Năm Mới!",
         "home.christmasTreeBubble": "Chạm vào tôi",
         "home.welcome": "Chào mừng đến với portfolio của tôi!",
         "home.intro1": "Trang web này giới thiệu tổng quan về bản thân tôi và trưng bày tất cả các dự án tôi đã thực hiện. Trừ khi có ghi chú khác, phần lớn các dự án này được phát triển bằng JavaScript gốc, không sử dụng bất kỳ framework hay thư viện nào.",

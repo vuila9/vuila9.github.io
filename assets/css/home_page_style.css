@@ -589,7 +589,7 @@ body.is-touch .tiles article .image img {
    which has too much detail for the normal 2em icon size. It keeps swaying under
    reduced motion on purpose, like Santa. */
 .christmas #header .logo .symbol img {
-    width: 3em;
+    width: auto;             /* the New Year picture is wider than it is tall */
     height: 3em;
     transform-origin: 50% 0; /* sways from the top, like it's hanging on a nail */
     animation: wreath-sway 2.4s ease-in-out infinite alternate;
