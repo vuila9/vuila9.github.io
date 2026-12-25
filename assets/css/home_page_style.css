@@ -507,6 +507,24 @@ body.is-touch .tiles article .image img {
     .tiles article .tile-badge { animation: none; }
 }
 
+/* <------------------------CHRISTMAS SNOWFALL OVERLAY---------------------------> */
+/* Canvas created by snowfall.js. Fixed to the screen so scrolling doesn't affect
+   the snow, and click-through so everything underneath stays usable. Sits above
+   the page but below the Menu button (10000) and the slide-in menu (10002). */
+#snow-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 9999;
+    width: 100%;
+    height: 100vh;
+    height: 100lvh; /* constant while a phone's address bar hides/shows on scroll */
+    pointer-events: none;
+}
+@media print {
+    #snow-overlay { display: none; }
+}
+
 /* <------------------------LANGUAGE TOGGLE (flag button)---------------------------> */
 #lang-toggle {
     /* Language toggle disabled/hidden. Remove this line to re-enable it. */
