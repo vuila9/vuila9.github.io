@@ -540,7 +540,8 @@ body.is-touch .tiles article .image img {
 }
 
 /* During the season (snowfall.js adds .christmas to <html>) the logo is a wreath,
-   which has too much detail for the normal 2em icon size. */
+   which has too much detail for the normal 2em icon size. It keeps swaying under
+   reduced motion on purpose, like Santa. */
 .christmas #header .logo .symbol img {
     width: 3em;
     height: 3em;
@@ -551,8 +552,16 @@ body.is-touch .tiles article .image img {
     from { transform: rotate(-8deg); }
     to   { transform: rotate(8deg); }
 }
-@media (prefers-reduced-motion: reduce) {
-    .christmas #header .logo .symbol img { animation: none; }
+/* The greeting is short enough to share a row with the wreath on phones; the normal,
+   longer name stays stacked under its icon (see HEADER LOGO above). */
+@media (max-width: 480px) {
+    .christmas #header .logo {
+        flex-direction: row;
+        align-items: center;
+    }
+    .christmas #header .logo .symbol {
+        margin: 0 0.65em 0 0;
+    }
 }
 
 /* <------------------------LANGUAGE TOGGLE (flag button)---------------------------> */

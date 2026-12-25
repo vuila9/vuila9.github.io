@@ -603,15 +603,10 @@
                 drawFlake(flake, time / 1000, isCalm);
             }
             updateTrail(elapsed, time / 1000, isCalm);
-            // A big object crossing the screen is exactly what reduced motion opts out of.
-            if (isCalm) {
-                flight = null;
-                presents = [];
-                landedPresents = [];
-            } else {
-                updatePresents(elapsed, time / 1000);   // drawn first, so they come out from behind the sleigh
-                updateSanta(elapsed);
-            }
+            // Santa and his presents ignore reduced motion on purpose (so does the wreath in
+            // home_page_style.css): some phones turn that setting on by themselves to save battery.
+            updatePresents(elapsed, time / 1000);   // drawn first, so they come out from behind the sleigh
+            updateSanta(elapsed);
             window.requestAnimationFrame(animate);
         }
 
