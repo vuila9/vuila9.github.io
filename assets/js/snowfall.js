@@ -57,6 +57,20 @@
     const TRAIL_STAY = 3;                      // trail flakes hang in place this long...
     const TRAIL_FADE = 2;                      // ...then take this long to vanish
 
+    // Presents Santa drops on the way: they fall in a straight line, rocking gently.
+    const PRESENT_EVERY = { min: 0.7, max: 1.8 };  // seconds between two drops
+    const PRESENT_SIZE = { min: 20, max: 30 };     // px
+    const PRESENT_SPEED = { min: 80, max: 120 };   // px per second
+    const PRESENT_TILT = 0.24;                     // furthest lean to each side (radians)
+    const PRESENT_COLORS = [                       // no white: it vanishes on the pale page
+        { box: "#e23b3b", ribbon: "#ffd35c" },
+        { box: "#2fa35a", ribbon: "#ff5a5a" },
+        { box: "#3b82e0", ribbon: "#ffd35c" },
+        { box: "#9a55d6", ribbon: "#ff9ecb" },
+        { box: "#ffb52e", ribbon: "#d93636" },
+        { box: "#f06aa8", ribbon: "#8a3fc4" }
+    ];
+
     const random = (min, max) => min + Math.random() * (max - min);
 
     // The season wraps around New Year: after the start OR before the end.
@@ -104,6 +118,28 @@
             ctx.rotate(Math.PI / 3);
         }
         ctx.stroke();
+    }
+
+    // A wrapped box with a lid, a ribbon down the middle and a bow on top.
+    function drawPresent(ctx, radius, { box, ribbon }) {
+        const rect = (x, y, w, h) => ctx.fillRect(x * radius, y * radius, w * radius, h * radius);
+
+        ctx.fillStyle = box;
+        rect(-0.68, -0.1, 1.36, 0.98);              // box
+        rect(-0.8, -0.38, 1.6, 0.34);               // lid
+        ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
+        rect(-0.68, -0.04, 1.36, 0.09);             // shadow under the lid
+
+        ctx.fillStyle = ribbon;
+        rect(-0.15, -0.38, 0.3, 1.26);
+        ctx.strokeStyle = ribbon;
+        ctx.lineWidth = radius * 0.15;
+        [-1, 1].forEach(side => {                   // the two loops of the bow
+            ctx.beginPath();
+            ctx.ellipse(side * radius * 0.29, -radius * 0.6, radius * 0.27, radius * 0.16,
+                side * -0.45, 0, Math.PI * 2);
+            ctx.stroke();
+        });
     }
 
     // How bright a glint is at a moment of the loop (both 0-1): a quick, sharp flash.
@@ -180,10 +216,13 @@
         let flight = null;                 // Santa's current flight, null while he's away
         let nextFlightIn = Infinity;       // seconds; only counts down once his image loads
         let trail = [];
+        let presents = [];
 
         const santaImage = new Image();
         santaImage.onload = () => { nextFlightIn = SANTA_FIRST_WAIT; };
         if (SANTA_IMAGE) santaImage.src = SANTA_IMAGE;
+        const presentSprites = PRESENT_COLORS.map(colors =>
+            createSprite((spriteCtx, radius) => drawPresent(spriteCtx, radius, colors)));
 
         // depth 0 = far away (small, slow, faint), 1 = close (big, fast, clear)
         function createFlake() {
@@ -223,7 +262,7 @@
             ctx.imageSmoothingQuality = "high"; // keeps the shrunken Santa image crisp
 
             // Keep existing flakes spread across the new size.
-            [...flakes, ...trail].forEach(flake => {
+            [...flakes, ...trail, ...presents].forEach(flake => {
                 flake.x *= newWidth / width;
                 flake.y *= newHeight / height;
             });
@@ -261,7 +300,8 @@
                 progress: 0,
                 arcShare: random(0.65, 1),
                 heightShare: Math.random(),
-                distanceSinceFlake: 0
+                distanceSinceFlake: 0,
+                nextPresentIn: random(PRESENT_EVERY.min, PRESENT_EVERY.max)
             };
         }
 
@@ -320,6 +360,31 @@
             });
         }
 
+        // Let a present go from the sleigh, which is the back part of Santa's image.
+        function dropPresent(pose, direction) {
+            const behind = -direction * pose.width * 0.35;
+            const x = pose.x + behind * Math.cos(pose.angle);
+            if (x < PRESENT_SIZE.max || x > width - PRESENT_SIZE.max) return;   // would be cut off by the edge
+            presents.push({
+                sprite: presentSprites[Math.floor(Math.random() * presentSprites.length)],
+                size: random(PRESENT_SIZE.min, PRESENT_SIZE.max),
+                speed: random(PRESENT_SPEED.min, PRESENT_SPEED.max),
+                x,
+                y: pose.y + behind * Math.sin(pose.angle) + pose.height * 0.2,
+                tiltSpeed: random(2, 3.2),
+                tiltPhase: random(0, Math.PI * 2)
+            });
+        }
+
+        function updatePresents(elapsed, seconds) {
+            presents.forEach(present => { present.y += present.speed * elapsed; });
+            presents = presents.filter(present => present.y < height + present.size);
+            presents.forEach(present => {
+                const tilt = Math.sin(seconds * present.tiltSpeed + present.tiltPhase) * PRESENT_TILT;
+                drawSprite(present.sprite, present.x, present.y, present.size, tilt, 1);
+            });
+        }
+
         function updateSanta(elapsed) {
             if (!flight) {
                 nextFlightIn -= elapsed;
@@ -340,6 +405,11 @@
             while (flight.distanceSinceFlake >= TRAIL_SPACING) {
                 flight.distanceSinceFlake -= TRAIL_SPACING;
                 addTrailFlake(pose, flight.direction);
+            }
+            flight.nextPresentIn -= elapsed;
+            if (flight.nextPresentIn <= 0) {
+                flight.nextPresentIn = random(PRESENT_EVERY.min, PRESENT_EVERY.max);
+                dropPresent(pose, flight.direction);
             }
 
             ctx.save();
@@ -370,8 +440,13 @@
             }
             updateTrail(elapsed, time / 1000, isCalm);
             // A big object crossing the screen is exactly what reduced motion opts out of.
-            if (isCalm) flight = null;
-            else updateSanta(elapsed);
+            if (isCalm) {
+                flight = null;
+                presents = [];
+            } else {
+                updatePresents(elapsed, time / 1000);   // drawn first, so they come out from behind the sleigh
+                updateSanta(elapsed);
+            }
             window.requestAnimationFrame(animate);
         }
 
