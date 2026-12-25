@@ -243,6 +243,23 @@ body.is-touch .tiles article .image img {
     -webkit-tap-highlight-color: transparent;
 }
 
+/* ===== CHRISTMAS SNOWFALL ===== */
+/* Canvas created by assets/js/snowfall.js. Unlike on the homepage, it sits behind all
+   the page's content, so the snow never covers the game, video or tool on the page. */
+#snow-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100vh;
+    height: 100lvh; /* constant while a phone's address bar hides/shows on scroll */
+    pointer-events: none;
+}
+@media print {
+    #snow-overlay { display: none; }
+}
+
 /* ===== INFO NOTE POPUP ===== */
 /* <span class="info-note" title="..."> — hover tooltip on desktop, tap popup on touch
    (see project_global_function.js). */

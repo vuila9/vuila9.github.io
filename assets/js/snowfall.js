@@ -1,8 +1,13 @@
 // ---------------------------------------------------------------------------
-// Christmas snowfall for the homepage.
-// Draws falling snowflakes on one fixed, click-through <canvas> that covers the
-// screen (styled by #snow-overlay in home_page_style.css). The flakes live in
-// screen coordinates, so scrolling the page never moves, speeds up or resets them.
+// Christmas snowfall for the homepage and the project pages.
+// Draws everything on one fixed, click-through <canvas> that covers the screen. It
+// all lives in screen coordinates, so scrolling the page never moves, speeds up or
+// resets it. The #snow-overlay rule in each page's stylesheet decides the layer:
+// in front of the homepage (home_page_style.css), but behind the content of project
+// pages (project_page_style.css) so it never covers a game or tool.
+//
+// Santa only flies on pages whose script tag names his image (the homepage):
+//   <script src="assets/js/snowfall.js" data-santa="assets/img/misc/santacart.png">
 // ---------------------------------------------------------------------------
 (function () {
     // The snow turns itself on for these dates every year (month is 1-12).
@@ -17,10 +22,40 @@
     const MAX_FRAME_TIME = 0.05;       // s; stops flakes jumping after a hidden tab
 
     // The page background is nearly white, so pure white flakes would be invisible:
-    // use icy blues that read on both the pale sections and the dark footer.
-    const DOT_COLOR = "rgba(165, 206, 238, 1)";
-    const DOT_FADE = "rgba(165, 206, 238, 0)";
-    const CRYSTAL_COLOR = "rgb(112, 168, 216)";
+    // these are the palest icy blues that still show there. (No outline: at this small
+    // size it fills the gaps between the branches and the flakes look like gears.)
+    const CRYSTAL_COLOR = "rgb(185, 217, 244)";
+    const DOT_COLOR = "rgba(195, 222, 246, 1)";
+    const DOT_FADE = "rgba(195, 222, 246, 0)";
+
+    // Sparkles: tiny white glints flash at different spots on each flake. They only
+    // recolour the flake itself, so the snowflake's shape never changes.
+    const SPARKLE_LOOP = { min: 2.2, max: 3.6 };       // seconds for a flake's full set of glints
+    const TRAIL_SPARKLE_LOOP = { min: 1.3, max: 2 };   // Santa's trail glitters faster
+    // Slightly see-through: solid white looks like a bite out of the flake on the pale page.
+    const SPARKLE_COLOR = "rgba(255, 255, 255, 0.85)";
+    const SPARKLE_CLEAR = "rgba(255, 255, 255, 0)";
+    const SPARKLE_FRAMES = 48;                 // pre-drawn steps of one loop
+    const GLINT_LENGTH = 0.13;                 // share of the loop one glint is lit
+    const GLINT_SIZE = 0.21;                   // glint radius as a share of the flake's
+    // Where glints appear, in the order they flash: which of the six arms, and how
+    // far out along it (0 = centre, 1 = tip).
+    const GLINTS = [
+        { arm: 0, distance: 0.75 }, { arm: 2, distance: 0.45 }, { arm: 4, distance: 0.8 },
+        { arm: 1, distance: 0.6 }, { arm: 5, distance: 0.35 }, { arm: 3, distance: 0.7 },
+        { arm: 0, distance: 0.1 }, { arm: 2, distance: 0.8 }
+    ];
+
+    // Santa's flyover (times in seconds, sizes in px)
+    const SANTA_IMAGE = document.currentScript?.dataset.santa; // drawn facing left
+    const SANTA_ZONE = 0.4;                    // he stays in this top share of the screen
+    const SANTA_MAX_SLOPE = 0.45;              // steepest climb/descent of the arc
+    const SANTA_FIRST_WAIT = 3;                // after the page loads
+    const SANTA_WAIT = { min: 8, max: 20 };    // between two flights
+    const SANTA_FLIGHT_TIME = { min: 6, max: 9 };
+    const TRAIL_SPACING = 22;                  // one trail flake per this many px flown
+    const TRAIL_STAY = 3;                      // trail flakes hang in place this long...
+    const TRAIL_FADE = 2;                      // ...then take this long to vanish
 
     const random = (min, max) => min + Math.random() * (max - min);
 
@@ -44,32 +79,83 @@
     function drawDot(ctx, radius) {
         const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
         gradient.addColorStop(0, DOT_COLOR);
-        gradient.addColorStop(0.5, DOT_COLOR);
+        gradient.addColorStop(0.6, DOT_COLOR);
         gradient.addColorStop(1, DOT_FADE);
         ctx.fillStyle = gradient;
         ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
     }
 
-    // Classic six-armed snowflake: each arm has two pairs of small branches.
+    // Classic six-armed snowflake. Only one pair of branches per arm, so the gaps
+    // stay open and it still reads as a snowflake when it's tiny.
     function drawCrystal(ctx, radius) {
         const arm = radius * 0.88;
+        const fork = -arm * 0.58;              // where the branches leave the arm
+        const branch = arm * 0.27;
         ctx.strokeStyle = CRYSTAL_COLOR;
-        ctx.lineWidth = radius * 0.13;
+        ctx.lineWidth = radius * 0.12;
         ctx.lineCap = "round";
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {
             ctx.moveTo(0, 0);
             ctx.lineTo(0, -arm);
-            [0.45, 0.72].forEach(position => {
-                const base = -arm * position;
-                const branch = arm * 0.24;
-                ctx.moveTo(-branch, base - branch);
-                ctx.lineTo(0, base);
-                ctx.lineTo(branch, base - branch);
-            });
+            ctx.moveTo(-branch, fork - branch);
+            ctx.lineTo(0, fork);
+            ctx.lineTo(branch, fork - branch);
             ctx.rotate(Math.PI / 3);
         }
         ctx.stroke();
+    }
+
+    // How bright a glint is at a moment of the loop (both 0-1): a quick, sharp flash.
+    function getGlintStrength(loopProgress, glintStart) {
+        const lit = (loopProgress - glintStart + 1) % 1 / GLINT_LENGTH;
+        return lit < 1 ? Math.sin(Math.PI * lit) ** 2 : 0;
+    }
+
+    function drawGlint(ctx, radius, { arm, distance }, strength) {
+        const angle = arm * Math.PI / 3;
+        const x = Math.sin(angle) * distance * radius * 0.88;   // 0.88: arm length in drawCrystal
+        const y = -Math.cos(angle) * distance * radius * 0.88;
+        const size = radius * GLINT_SIZE;
+        const gradient = ctx.createRadialGradient(x, y, 0, x, y, size);
+        gradient.addColorStop(0, SPARKLE_COLOR);
+        gradient.addColorStop(0.4, SPARKLE_COLOR);
+        gradient.addColorStop(1, SPARKLE_CLEAR);
+        ctx.globalAlpha = strength;
+        ctx.fillStyle = gradient;
+        ctx.fillRect(x - size, y - size, size * 2, size * 2);
+    }
+
+    // Pre-draw one loop of a flake twinkling. "source-atop" paints only where the
+    // flake already has pixels.
+    function createSparkleFrames(sprite) {
+        return Array.from({ length: SPARKLE_FRAMES }, (_, frame) => createSprite((ctx, radius) => {
+            ctx.drawImage(sprite, -radius, -radius);
+            ctx.globalCompositeOperation = "source-atop";
+            GLINTS.forEach((glint, i) => {
+                const strength = getGlintStrength(frame / SPARKLE_FRAMES, i / GLINTS.length);
+                if (strength) drawGlint(ctx, radius, glint, strength);
+            });
+        }));
+    }
+
+    // One kind of flake: its normal picture plus the twinkling versions of it.
+    function createFlakeShape(draw) {
+        const plain = createSprite(draw);
+        return { plain, sparkle: createSparkleFrames(plain) };
+    }
+
+    // Random rhythm for one flake, so they never twinkle in step with each other.
+    function createSparkleTiming({ min, max }) {
+        const sparkleLoop = random(min, max);
+        return { sparkleLoop, sparkleOffset: random(0, sparkleLoop) };
+    }
+
+    // The picture a flake shows right now.
+    function getFlakeSprite({ shape, sparkleLoop, sparkleOffset }, seconds, isCalm) {
+        if (isCalm) return shape.plain;
+        const loopProgress = (seconds + sparkleOffset) % sparkleLoop / sparkleLoop;
+        return shape.sparkle[Math.floor(loopProgress * SPARKLE_FRAMES)];
     }
 
     function startSnow() {
@@ -80,10 +166,10 @@
         canvas.setAttribute("aria-hidden", "true");
         document.body.appendChild(canvas);
 
-        const dotSprite = createSprite(drawDot);
-        const crystalSprite = createSprite(drawCrystal);
+        const dotShape = createFlakeShape(drawDot);
+        const crystalShape = createFlakeShape(drawCrystal);
         // Visitors who ask their system for less motion get a sparser, slower
-        // snowfall that drops straight down without swaying or spinning.
+        // snowfall that drops straight down without swaying, spinning or sparkling.
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
         let width = 0;
@@ -91,22 +177,31 @@
         let flakes = [];
         let lastTime = null;
 
+        let flight = null;                 // Santa's current flight, null while he's away
+        let nextFlightIn = Infinity;       // seconds; only counts down once his image loads
+        let trail = [];
+
+        const santaImage = new Image();
+        santaImage.onload = () => { nextFlightIn = SANTA_FIRST_WAIT; };
+        if (SANTA_IMAGE) santaImage.src = SANTA_IMAGE;
+
         // depth 0 = far away (small, slow, faint), 1 = close (big, fast, clear)
         function createFlake() {
             const depth = Math.random();
             const isCrystal = Math.random() < CRYSTAL_SHARE;
             return {
-                sprite: isCrystal ? crystalSprite : dotSprite,
-                size: isCrystal ? 12 + depth * 14 : 5 + depth * 7,
+                shape: isCrystal ? crystalShape : dotShape,
+                size: isCrystal ? 15 + depth * 12 : 5 + depth * 7,
                 speed: 28 + depth * 55 + random(0, 18),     // px per second
-                alpha: 0.5 + depth * 0.4,
+                alpha: 0.65 + depth * 0.3,
                 x: Math.random() * width,
                 y: Math.random() * height,
                 swayWidth: random(8, 30),
                 swaySpeed: random(0.4, 1.1),
                 swayPhase: random(0, Math.PI * 2),
                 angle: random(0, Math.PI * 2),
-                spin: random(-0.7, 0.7)                     // radians per second
+                spin: random(-0.7, 0.7),                    // radians per second
+                ...createSparkleTiming(SPARKLE_LOOP)
             };
         }
 
@@ -125,9 +220,10 @@
             canvas.width = Math.round(newWidth * pixelRatio);
             canvas.height = Math.round(newHeight * pixelRatio);
             ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+            ctx.imageSmoothingQuality = "high"; // keeps the shrunken Santa image crisp
 
             // Keep existing flakes spread across the new size.
-            flakes.forEach(flake => {
+            [...flakes, ...trail].forEach(flake => {
                 flake.x *= newWidth / width;
                 flake.y *= newHeight / height;
             });
@@ -140,14 +236,117 @@
             while (flakes.length < count) flakes.push(createFlake());
         }
 
+        function drawSprite(sprite, x, y, size, angle, alpha) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
+            ctx.restore();
+        }
+
         function drawFlake(flake, seconds, isCalm) {
             const sway = isCalm ? 0
                 : Math.sin(seconds * flake.swaySpeed + flake.swayPhase) * flake.swayWidth;
+            const sprite = getFlakeSprite(flake, seconds, isCalm);
+            drawSprite(sprite, flake.x + sway, flake.y, flake.size, flake.angle, flake.alpha);
+        }
+
+        // A flight only stores random shares (0-1), not pixels, so its path adapts
+        // if the screen is resized or rotated while Santa is in the air.
+        function createFlight() {
+            return {
+                direction: Math.random() < 0.5 ? 1 : -1,    // 1 = left to right
+                duration: random(SANTA_FLIGHT_TIME.min, SANTA_FLIGHT_TIME.max),
+                progress: 0,
+                arcShare: random(0.65, 1),
+                heightShare: Math.random(),
+                distanceSinceFlake: 0
+            };
+        }
+
+        // Where Santa is right now: the centre of the image, its size and its tilt.
+        function getSantaPose({ direction, progress, arcShare, heightShare }) {
+            const zone = height * SANTA_ZONE;
+            const santaWidth = Math.min(Math.max(width * 0.28, 180), 360, zone * 1.1);
+            const santaHeight = santaWidth * santaImage.naturalHeight / santaImage.naturalWidth;
+            const travel = width + santaWidth;              // fully off-screen at both ends
+
+            // Half the image's height at its steepest tilt; the rest of the zone is
+            // free for the arc itself and for a random starting height.
+            const maxTilt = Math.atan(SANTA_MAX_SLOPE);
+            const reach = (santaWidth * Math.sin(maxTilt) + santaHeight * Math.cos(maxTilt)) / 2;
+            const room = Math.max(0, zone - reach * 2);
+            const arc = Math.min(room, travel * SANTA_MAX_SLOPE / 4) * arcShare;
+            const peakY = reach + (room - arc) * heightShare;
+
+            // Parabola: 1 at both edges of the screen, 0 at the peak in the middle.
+            const offset = progress * 2 - 1;
+            const slope = 4 * arc * offset / travel;
+            return {
+                x: width / 2 + direction * offset * travel / 2,
+                y: peakY + arc * offset * offset,
+                angle: Math.atan(slope) * direction,
+                width: santaWidth,
+                height: santaHeight,
+                travel
+            };
+        }
+
+        // Drop a flake at a random spot behind the sleigh.
+        function addTrailFlake(pose, direction) {
+            const behind = -direction * pose.width * random(0.4, 0.48);
+            const below = pose.height * random(-0.1, 0.45);
+            const isCrystal = Math.random() < 0.6;
+            trail.push({
+                shape: isCrystal ? crystalShape : dotShape,
+                size: isCrystal ? random(13, 18) : random(4, 8),
+                x: pose.x + behind * Math.cos(pose.angle) - below * Math.sin(pose.angle),
+                y: pose.y + behind * Math.sin(pose.angle) + below * Math.cos(pose.angle),
+                angle: random(0, Math.PI * 2),
+                alpha: random(0.45, 0.8),
+                age: 0,
+                ...createSparkleTiming(TRAIL_SPARKLE_LOOP)
+            });
+        }
+
+        function updateTrail(elapsed, seconds, isCalm) {
+            trail.forEach(flake => { flake.age += elapsed; });
+            trail = trail.filter(flake => flake.age < TRAIL_STAY + TRAIL_FADE);
+            trail.forEach(flake => {
+                const fade = 1 - Math.max(0, flake.age - TRAIL_STAY) / TRAIL_FADE;
+                const sprite = getFlakeSprite(flake, seconds, isCalm);
+                drawSprite(sprite, flake.x, flake.y, flake.size, flake.angle, flake.alpha * fade);
+            });
+        }
+
+        function updateSanta(elapsed) {
+            if (!flight) {
+                nextFlightIn -= elapsed;
+                if (nextFlightIn > 0) return;
+                flight = createFlight();
+            }
+
+            const step = elapsed / flight.duration;
+            flight.progress += step;
+            if (flight.progress >= 1) {
+                flight = null;
+                nextFlightIn = random(SANTA_WAIT.min, SANTA_WAIT.max);
+                return;
+            }
+
+            const pose = getSantaPose(flight);
+            flight.distanceSinceFlake += step * pose.travel;
+            while (flight.distanceSinceFlake >= TRAIL_SPACING) {
+                flight.distanceSinceFlake -= TRAIL_SPACING;
+                addTrailFlake(pose, flight.direction);
+            }
+
             ctx.save();
-            ctx.globalAlpha = flake.alpha;
-            ctx.translate(flake.x + sway, flake.y);
-            ctx.rotate(flake.angle);
-            ctx.drawImage(flake.sprite, -flake.size / 2, -flake.size / 2, flake.size, flake.size);
+            ctx.translate(pose.x, pose.y);
+            ctx.rotate(pose.angle);
+            ctx.scale(-flight.direction, 1);                // mirror him when flying right
+            ctx.drawImage(santaImage, -pose.width / 2, -pose.height / 2, pose.width, pose.height);
             ctx.restore();
         }
 
@@ -169,6 +368,10 @@
                 if (flake.y > height + flake.size) respawnAtTop(flake);
                 drawFlake(flake, time / 1000, isCalm);
             }
+            updateTrail(elapsed, time / 1000, isCalm);
+            // A big object crossing the screen is exactly what reduced motion opts out of.
+            if (isCalm) flight = null;
+            else updateSanta(elapsed);
             window.requestAnimationFrame(animate);
         }
 

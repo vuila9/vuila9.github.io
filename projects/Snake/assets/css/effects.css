@@ -6,6 +6,7 @@
     position: relative;
     touch-action: none; /* swiping on the play zone doesn't scroll the page */
     overscroll-behavior: contain;
+    background-color: #fff9e1; /* same as the cells: hides the snow behind their seams */
 }
 
 .grid-box {

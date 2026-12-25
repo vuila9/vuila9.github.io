@@ -16,6 +16,7 @@
        same line on top of each other. */
     border-top: 3px solid black;
     border-left: 3px solid black;
+    background-color: white; /* same as the cells: hides the snow behind their seams */
 }
 
 /* Scale the board down to fit phone widths instead of overflowing/getting clipped */
