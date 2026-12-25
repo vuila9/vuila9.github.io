@@ -100,6 +100,21 @@
     const TREE_BOUNCE_LIMIT = 0.25;                // largest change in size, however fast the clicks
     const TREE_BOUNCE_STEP = 1 / 240;              // seconds; small steps keep the springs steady
 
+    // Easter egg: click the tree this many times within this many seconds and every present
+    // in the bottom row blows up into confetti, one after another, starting next to the tree.
+    const EGG_CLICKS = 10;
+    const EGG_TIME = 5;                            // seconds
+    const BUBBLE_FROM = 5;                         // the tree's "Tap me" bubble shows from this many landed presents
+    const EGG_FOUND_KEY = "christmas_egg_found";   // localStorage: set by the first blast, retires the bubble
+    const BUBBLE_GAP = 16;                         // px between the bubble and the top of the tree
+    const BLAST_SPREAD_TIME = 0.9;                 // seconds for the blast to cross the whole screen
+    const PUFF_TIME = 0.35;                        // seconds the glow of one pop lasts
+    const CONFETTI_PER_PRESENT = 16;
+    const CONFETTI_LIMIT = 1200;                   // pieces in one blast, shared out over a long row
+    const CONFETTI_SPEED = { min: 140, max: 430 }; // px per second
+    const CONFETTI_GRAVITY = 620;                  // px per second, per second
+    const CONFETTI_LIFE = { min: 1, max: 1.8 };    // seconds
+
     // Blinking bulbs on the tree, each fading on and off at its own pace.
     const LIGHT_SIZE = 13;                         // px, glow included
     const LIGHT_BLINK = { min: 1.6, max: 3 };      // seconds for one on-and-off
@@ -113,6 +128,23 @@
         [0.50, 0.59], [0.60, 0.64], [0.22, 0.65], [0.68, 0.68],
         [0.36, 0.76], [0.48, 0.77], [0.85, 0.80], [0.60, 0.80], [0.19, 0.81], [0.71, 0.83]
     ];
+
+    // Browsers can block localStorage; the bubble then only stays away until the next page load.
+    function wasEggFound() {
+        try {
+            return localStorage.getItem(EGG_FOUND_KEY) !== null;
+        } catch {
+            return false;
+        }
+    }
+
+    function rememberEggFound() {
+        try {
+            localStorage.setItem(EGG_FOUND_KEY, "1");
+        } catch {
+            // Nothing to do: see wasEggFound().
+        }
+    }
 
     const random = (min, max) => min + Math.random() * (max - min);
 
@@ -141,6 +173,17 @@
         gradient.addColorStop(0.36, `rgba(${color}, 0.95)`);
         gradient.addColorStop(0.5, `rgba(${color}, 0.4)`);
         gradient.addColorStop(1, `rgba(${color}, 0)`);
+        ctx.fillStyle = gradient;
+        ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+    }
+
+    // The warm glow of a present blowing up.
+    function drawPuff(ctx, radius) {
+        const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+        gradient.addColorStop(0, "rgba(255, 250, 225, 0.95)");
+        gradient.addColorStop(0.35, "rgba(255, 205, 95, 0.75)");
+        gradient.addColorStop(0.7, "rgba(255, 140, 60, 0.3)");
+        gradient.addColorStop(1, "rgba(255, 140, 60, 0)");
         ctx.fillStyle = gradient;
         ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
     }
@@ -275,12 +318,20 @@
         let trail = [];
         let presents = [];                 // still falling
         let landedPresents = [];           // resting on the bottom of the screen
+        let puffs = [];
+        let confetti = [];
+        let treeBubble = null;             // the "Tap me" bubble, once the tree is there
+        let eggFound = wasEggFound();
+        let treeClicks = [];               // times of the latest tree clicks, for the Easter egg
 
         const santaImage = new Image();
         santaImage.onload = () => { nextFlightIn = SANTA_FIRST_WAIT; };
         if (SANTA_IMAGE) santaImage.src = SANTA_IMAGE;
         const treeImage = new Image();
-        treeImage.addEventListener("load", addTreeClickArea);
+        treeImage.addEventListener("load", () => {
+            addTreeClickArea();
+            addTreeBubble();
+        });
         if (TREE_IMAGE && desktop.matches) treeImage.src = TREE_IMAGE;
         const treeSprings = {
             height: { stretch: 0, speed: 0, rate: TREE_BOUNCE_HEIGHT },
@@ -297,6 +348,7 @@
         }));
         const presentSprites = PRESENT_COLORS.map(colors =>
             createSprite((spriteCtx, radius) => drawPresent(spriteCtx, radius, colors)));
+        const puffSprite = createSprite(drawPuff);
 
         // depth 0 = far away (small, slow, faint), 1 = close (big, fast, clear)
         function createFlake() {
@@ -439,8 +491,10 @@
             const behind = -direction * pose.width * 0.35;
             const x = pose.x + behind * Math.cos(pose.angle);
             if (x < PRESENT_SIZE.max || x > width - PRESENT_SIZE.max) return;   // would be cut off by the edge
+            const style = Math.floor(Math.random() * PRESENT_COLORS.length);
             presents.push({
-                sprite: presentSprites[Math.floor(Math.random() * presentSprites.length)],
+                sprite: presentSprites[style],
+                colors: Object.values(PRESENT_COLORS[style]),
                 size: random(PRESENT_SIZE.min, PRESENT_SIZE.max),
                 speed: random(PRESENT_SPEED.min, PRESENT_SPEED.max),
                 x,
@@ -463,6 +517,77 @@
             landedPresents.push({ ...present, landingTilt: getPresentTilt(present, seconds), restingFor: 0 });
         }
 
+        function lightTheFuses() {
+            const pieces = Math.max(2, Math.min(CONFETTI_PER_PRESENT, Math.round(CONFETTI_LIMIT / landedPresents.length)));
+            landedPresents.forEach(present => {
+                present.explodesIn = (1 - present.x / width) * BLAST_SPREAD_TIME + random(0, 0.08);
+                present.confettiPieces = pieces;
+            });
+        }
+
+        function countTreeClick() {
+            const now = performance.now() / 1000;
+            treeClicks = treeClicks.filter(time => now - time <= EGG_TIME);
+            treeClicks.push(now);
+            if (treeClicks.length < EGG_CLICKS || !landedPresents.length) return;
+            treeClicks = [];
+            eggFound = true;
+            rememberEggFound();
+            lightTheFuses();
+        }
+
+        function explodePresent(present) {
+            const y = height - present.size * PRESENT_BASE;
+            puffs.push({ x: present.x, y, size: present.size, age: 0 });
+            for (let i = 0; i < present.confettiPieces; i++) {
+                const direction = random(-Math.PI * 0.92, -Math.PI * 0.08);     // upwards, fanned out
+                const speed = random(CONFETTI_SPEED.min, CONFETTI_SPEED.max);
+                confetti.push({
+                    x: present.x,
+                    y,
+                    speedX: Math.cos(direction) * speed * 0.6,
+                    speedY: Math.sin(direction) * speed,
+                    angle: random(0, Math.PI * 2),
+                    spin: random(-12, 12),
+                    size: random(4, 8),
+                    color: present.colors[i % present.colors.length],
+                    age: 0,
+                    life: random(CONFETTI_LIFE.min, CONFETTI_LIFE.max)
+                });
+            }
+        }
+
+        function updateExplosions(elapsed) {
+            landedPresents = landedPresents.filter(present => {
+                if (present.explodesIn === undefined) return true;
+                present.explodesIn -= elapsed;
+                if (present.explodesIn > 0) return true;
+                explodePresent(present);
+                return false;
+            });
+
+            puffs = puffs.filter(puff => (puff.age += elapsed) < PUFF_TIME);
+            puffs.forEach(puff => {
+                const progress = puff.age / PUFF_TIME;
+                drawSprite(puffSprite, puff.x, puff.y, puff.size * (1 + progress * 1.8), 0, 1 - progress);
+            });
+
+            confetti = confetti.filter(piece => (piece.age += elapsed) < piece.life && piece.y < height + piece.size);
+            confetti.forEach(piece => {
+                piece.speedY += CONFETTI_GRAVITY * elapsed;
+                piece.x += piece.speedX * elapsed;
+                piece.y += piece.speedY * elapsed;
+                piece.angle += piece.spin * elapsed;
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, (piece.life - piece.age) * 3);    // fades at the very end
+                ctx.translate(piece.x, piece.y);
+                ctx.rotate(piece.angle);
+                ctx.fillStyle = piece.color;
+                ctx.fillRect(-piece.size / 2, -piece.size / 4, piece.size, piece.size / 2);
+                ctx.restore();
+            });
+        }
+
         function updateLandedPresents(elapsed) {
             landedPresents.forEach(present => {
                 // Wobble a little, less and less, until it stands upright.
@@ -475,6 +600,8 @@
 
         function updatePresents(elapsed, seconds) {
             updateLandedPresents(elapsed);
+            updateExplosions(elapsed);
+            updateTreeBubble();
             presents = presents.filter(present => {
                 present.y += present.speed * elapsed;
                 if (desktop.matches && present.y >= height - present.size * PRESENT_BASE) {
@@ -544,10 +671,33 @@
             clickArea.style.width = `${getTreeWidth()}px`;
             clickArea.style.height = `${TREE_HEIGHT}px`;
             clickArea.style.right = `${TREE_MARGIN}px`;
-            clickArea.addEventListener("click", () => {
-                Object.values(treeSprings).forEach(spring => { spring.speed = -TREE_BOUNCE_FORCE; });
-            });
+            clickArea.addEventListener("click", tapTree);
             document.body.appendChild(clickArea);
+        }
+
+        function tapTree() {
+            Object.values(treeSprings).forEach(spring => { spring.speed = -TREE_BOUNCE_FORCE; });
+            countTreeClick();
+        }
+
+        // A hint for the Easter egg, shown until this visitor sets it off for the first time.
+        // Tapping the bubble counts as tapping the tree.
+        function addTreeBubble() {
+            const key = "home.christmasTreeBubble";
+            treeBubble = document.createElement("div");
+            treeBubble.id = "christmas-tree-bubble";
+            treeBubble.setAttribute("aria-hidden", "true");
+            treeBubble.setAttribute("data-i18n", key);          // follows later language changes
+            treeBubble.textContent = window.i18n?.t?.(key) ?? "Tap me";
+            treeBubble.style.right = `${TREE_MARGIN + getTreeWidth() / 2}px`;       // centred by the CSS
+            treeBubble.style.bottom = `${TREE_HEIGHT + BUBBLE_GAP}px`;
+            treeBubble.addEventListener("click", tapTree);
+            document.body.appendChild(treeBubble);
+        }
+
+        function updateTreeBubble() {
+            if (!treeBubble) return;
+            treeBubble.classList.toggle("is-visible", !eggFound && landedPresents.length >= BUBBLE_FROM);
         }
 
         function updateTreeSprings(elapsed) {
@@ -616,6 +766,8 @@
         window.addEventListener("pagehide", () => {
             presents = [];
             landedPresents = [];
+            puffs = [];
+            confetti = [];
         });
         window.requestAnimationFrame(animate);
     }

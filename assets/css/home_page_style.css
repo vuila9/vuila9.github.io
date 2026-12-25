@@ -535,8 +535,54 @@ body.is-touch .tiles article .image img {
     user-select: none;
     clip-path: polygon(50% 0, 66% 4%, 100% 80%, 70% 90%, 70% 100%, 30% 100%, 30% 90%, 0 80%, 34% 4%);
 }
+/* The tree's "Tap me" speech bubble. snowfall.js places it above the tree and adds
+   .is-visible once enough presents have landed. */
+:root {
+    --tree-bubble-bg: #ffffff;
+    --tree-bubble-text: #b3282d;
+}
+#christmas-tree-bubble {
+    position: fixed;
+    z-index: 9999;
+    padding: 0.35em 0.8em;
+    border-radius: 1em;
+    background: var(--tree-bubble-bg);
+    color: var(--tree-bubble-text);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
+    cursor: pointer;
+    user-select: none;
+    /* Hidden: shrunk into its tail, so it pops out of the tree. */
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(50%) scale(0.3);
+    transform-origin: 50% calc(100% + 8px);
+    transition: opacity 0.2s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#christmas-tree-bubble.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(50%) scale(1);
+}
+#christmas-tree-bubble::after {     /* the tail, pointing at the tree */
+    content: "";
+    position: absolute;
+    top: calc(100% - 1px);
+    left: 50%;
+    margin-left: -7px;
+    border: solid transparent;
+    border-width: 8px 7px 0;
+    border-top-color: var(--tree-bubble-bg);
+}
 @media (prefers-reduced-motion: reduce) {
-    #christmas-tree-click-area { display: none; }
+    #christmas-tree-click-area,
+    #christmas-tree-bubble { display: none; }
+}
+@media print {
+    #christmas-tree-bubble { display: none; }
 }
 
 /* During the season (snowfall.js adds .christmas to <html>) the logo is a wreath,
