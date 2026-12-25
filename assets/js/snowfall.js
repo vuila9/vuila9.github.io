@@ -8,6 +8,7 @@
 //
 // Santa only flies on pages whose script tag names his image (the homepage):
 //   <script src="assets/js/snowfall.js" data-santa="assets/img/theme/Christmas/santacart.png">
+// A data-tree image works the same way: a small tree in the bottom right corner (desktop only).
 //
 // It also dresses up the page: during the season, any element with data-christmas-src,
 // data-christmas-alt or data-christmas-i18n gets that value in place of its normal
@@ -65,10 +66,15 @@
     const TRAIL_FADE = 2;                      // ...then take this long to vanish
 
     // Presents Santa drops on the way: they fall in a straight line, rocking gently.
+    // On desktop they land on the bottom of the screen and stay there until the visitor
+    // leaves the page; on touch devices they fall off the screen.
     const PRESENT_EVERY = { min: 0.7, max: 1.8 };  // seconds between two drops
     const PRESENT_SIZE = { min: 20, max: 30 };     // px
     const PRESENT_SPEED = { min: 80, max: 120 };   // px per second
     const PRESENT_TILT = 0.24;                     // furthest lean to each side (radians)
+    const PRESENT_BASE = 0.44;                     // centre to bottom of the box, as a share of its size
+    const PRESENT_SETTLE = 6;                      // how quickly the landing wobble dies out
+    const PRESENT_BURIED_WITHIN = 3;               // px; see landPresent()
     const PRESENT_COLORS = [                       // no white: it vanishes on the pale page
         { box: "#e23b3b", ribbon: "#ffd35c" },
         { box: "#2fa35a", ribbon: "#ff5a5a" },
@@ -76,6 +82,36 @@
         { box: "#9a55d6", ribbon: "#ff9ecb" },
         { box: "#ffb52e", ribbon: "#d93636" },
         { box: "#f06aa8", ribbon: "#8a3fc4" }
+    ];
+
+    // The Christmas tree in the bottom right corner, five average presents tall.
+    const TREE_IMAGE = document.currentScript?.dataset.tree;
+    const TREE_HEIGHT = 5 * (PRESENT_SIZE.min + PRESENT_SIZE.max) / 2;
+    const TREE_MARGIN = 12;                        // px from the right edge
+
+    // Clicking the tree makes it bounce like a squishy ball: a quick zoom in and out that
+    // dies away. Height and width are two springs of slightly different speed, which is
+    // what makes it look soft instead of like a plain zoom.
+    const TREE_BOUNCE_HEIGHT = 5;                  // bounces per second
+    const TREE_BOUNCE_WIDTH = 4.2;
+    const TREE_BOUNCE_FORCE = 8;                   // how hard a click squeezes it
+    const TREE_SHRINK = 0.5;                       // share of the squeeze that shows; lower = shrinks less
+    const TREE_BOUNCE_FADE = 14;                   // higher = settles sooner
+    const TREE_BOUNCE_LIMIT = 0.25;                // largest change in size, however fast the clicks
+    const TREE_BOUNCE_STEP = 1 / 240;              // seconds; small steps keep the springs steady
+
+    // Blinking bulbs on the tree, each fading on and off at its own pace.
+    const LIGHT_SIZE = 13;                         // px, glow included
+    const LIGHT_BLINK = { min: 1.6, max: 3 };      // seconds for one on-and-off
+    const LIGHT_DIMMEST = 0.12;                    // brightness while "off" (0-1)
+    const LIGHT_COLORS = ["255, 45, 45", "40, 225, 80", "60, 135, 255"];   // red, green, blue
+    const LIGHT_SPOTS = [       // [across, down] as shares of the tree image, along its painted strings
+        [0.49, 0.18],
+        [0.58, 0.28], [0.44, 0.30],
+        [0.66, 0.33], [0.49, 0.37], [0.31, 0.39],
+        [0.59, 0.43], [0.28, 0.47], [0.35, 0.54],
+        [0.50, 0.59], [0.60, 0.64], [0.22, 0.65], [0.68, 0.68],
+        [0.36, 0.76], [0.48, 0.77], [0.85, 0.80], [0.60, 0.80], [0.19, 0.81], [0.71, 0.83]
     ];
 
     const random = (min, max) => min + Math.random() * (max - min);
@@ -95,6 +131,18 @@
         ctx.translate(SPRITE_SIZE / 2, SPRITE_SIZE / 2);
         draw(ctx, SPRITE_SIZE / 2);
         return sprite;
+    }
+
+    // A bulb: white-hot centre, coloured body, soft glow around it.
+    function drawLight(ctx, radius, color) {
+        const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+        gradient.addColorStop(0, "rgba(255, 255, 255, 1)");
+        gradient.addColorStop(0.14, `rgba(${color}, 1)`);
+        gradient.addColorStop(0.36, `rgba(${color}, 0.95)`);
+        gradient.addColorStop(0.5, `rgba(${color}, 0.4)`);
+        gradient.addColorStop(1, `rgba(${color}, 0)`);
+        ctx.fillStyle = gradient;
+        ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
     }
 
     function drawDot(ctx, radius) {
@@ -214,6 +262,8 @@
         // Visitors who ask their system for less motion get a sparser, slower
         // snowfall that drops straight down without swaying, spinning or sparkling.
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        // "Desktop" means a mouse or trackpad, so a narrow window on a computer counts too.
+        const desktop = window.matchMedia("(hover: hover) and (pointer: fine)");
 
         let width = 0;
         let height = 0;
@@ -223,11 +273,28 @@
         let flight = null;                 // Santa's current flight, null while he's away
         let nextFlightIn = Infinity;       // seconds; only counts down once his image loads
         let trail = [];
-        let presents = [];
+        let presents = [];                 // still falling
+        let landedPresents = [];           // resting on the bottom of the screen
 
         const santaImage = new Image();
         santaImage.onload = () => { nextFlightIn = SANTA_FIRST_WAIT; };
         if (SANTA_IMAGE) santaImage.src = SANTA_IMAGE;
+        const treeImage = new Image();
+        treeImage.addEventListener("load", addTreeClickArea);
+        if (TREE_IMAGE && desktop.matches) treeImage.src = TREE_IMAGE;
+        const treeSprings = {
+            height: { stretch: 0, speed: 0, rate: TREE_BOUNCE_HEIGHT },
+            width: { stretch: 0, speed: 0, rate: TREE_BOUNCE_WIDTH }
+        };
+        const lightSprites = LIGHT_COLORS.map(color =>
+            createSprite((spriteCtx, radius) => drawLight(spriteCtx, radius, color)));
+        const treeLights = LIGHT_SPOTS.map(([across, down], index) => ({
+            across,
+            down,
+            sprite: lightSprites[index % lightSprites.length],
+            blinkSpeed: Math.PI * 2 / random(LIGHT_BLINK.min, LIGHT_BLINK.max),
+            blinkPhase: random(0, Math.PI * 2)
+        }));
         const presentSprites = PRESENT_COLORS.map(colors =>
             createSprite((spriteCtx, radius) => drawPresent(spriteCtx, radius, colors)));
 
@@ -269,7 +336,7 @@
             ctx.imageSmoothingQuality = "high"; // keeps the shrunken Santa image crisp
 
             // Keep existing flakes spread across the new size.
-            [...flakes, ...trail, ...presents].forEach(flake => {
+            [...flakes, ...trail, ...presents, ...landedPresents].forEach(flake => {
                 flake.x *= newWidth / width;
                 flake.y *= newHeight / height;
             });
@@ -383,12 +450,41 @@
             });
         }
 
+        function getPresentTilt(present, seconds) {
+            return Math.sin(seconds * present.tiltSpeed + present.tiltPhase) * PRESENT_TILT;
+        }
+
+        // A present that lands on the same spot as an older one of its size or smaller
+        // hides it completely, so the older one is dropped. That way the row can grow for
+        // hours without slowing the page down.
+        function landPresent(present, seconds) {
+            landedPresents = landedPresents.filter(older =>
+                Math.abs(older.x - present.x) > PRESENT_BURIED_WITHIN || older.size > present.size);
+            landedPresents.push({ ...present, landingTilt: getPresentTilt(present, seconds), restingFor: 0 });
+        }
+
+        function updateLandedPresents(elapsed) {
+            landedPresents.forEach(present => {
+                // Wobble a little, less and less, until it stands upright.
+                present.restingFor += elapsed;
+                const wobble = Math.cos(present.restingFor * 14) * Math.exp(-present.restingFor * PRESENT_SETTLE);
+                const y = height - present.size * PRESENT_BASE;
+                drawSprite(present.sprite, present.x, y, present.size, present.landingTilt * wobble, 1);
+            });
+        }
+
         function updatePresents(elapsed, seconds) {
-            presents.forEach(present => { present.y += present.speed * elapsed; });
-            presents = presents.filter(present => present.y < height + present.size);
+            updateLandedPresents(elapsed);
+            presents = presents.filter(present => {
+                present.y += present.speed * elapsed;
+                if (desktop.matches && present.y >= height - present.size * PRESENT_BASE) {
+                    landPresent(present, seconds);
+                    return false;
+                }
+                return present.y < height + present.size;
+            });
             presents.forEach(present => {
-                const tilt = Math.sin(seconds * present.tiltSpeed + present.tiltPhase) * PRESENT_TILT;
-                drawSprite(present.sprite, present.x, present.y, present.size, tilt, 1);
+                drawSprite(present.sprite, present.x, present.y, present.size, getPresentTilt(present, seconds), 1);
             });
         }
 
@@ -427,6 +523,66 @@
             ctx.restore();
         }
 
+        // Reduced motion keeps the bulbs on without blinking.
+        function getLightBrightness(light, seconds, isCalm) {
+            if (isCalm) return 1;
+            const wave = (Math.sin(seconds * light.blinkSpeed + light.blinkPhase) + 1) / 2;
+            const eased = wave * wave * (3 - 2 * wave);     // lingers on and off, so it reads as blinking
+            return LIGHT_DIMMEST + (1 - LIGHT_DIMMEST) * eased;
+        }
+
+        function getTreeWidth() {
+            return TREE_HEIGHT * treeImage.naturalWidth / treeImage.naturalHeight;
+        }
+
+        // The canvas lets every click through to the page, so the tree gets an invisible
+        // element of its own to catch them. Its shape is in home_page_style.css.
+        function addTreeClickArea() {
+            const clickArea = document.createElement("div");
+            clickArea.id = "christmas-tree-click-area";
+            clickArea.setAttribute("aria-hidden", "true");      // just for fun, nothing to announce
+            clickArea.style.width = `${getTreeWidth()}px`;
+            clickArea.style.height = `${TREE_HEIGHT}px`;
+            clickArea.style.right = `${TREE_MARGIN}px`;
+            clickArea.addEventListener("click", () => {
+                Object.values(treeSprings).forEach(spring => { spring.speed = -TREE_BOUNCE_FORCE; });
+            });
+            document.body.appendChild(clickArea);
+        }
+
+        function updateTreeSprings(elapsed) {
+            Object.values(treeSprings).forEach(spring => {
+                const stiffness = (Math.PI * 2 * spring.rate) ** 2;
+                for (let left = elapsed; left > 0; left -= TREE_BOUNCE_STEP) {
+                    const step = Math.min(left, TREE_BOUNCE_STEP);
+                    spring.speed -= (stiffness * spring.stretch + TREE_BOUNCE_FADE * spring.speed) * step;
+                    spring.stretch += spring.speed * step;
+                }
+                spring.stretch = Math.max(-TREE_BOUNCE_LIMIT, Math.min(TREE_BOUNCE_LIMIT, spring.stretch));
+            });
+        }
+
+        // Shrinking is toned down, growing is not: the tree is small enough already.
+        function getTreeScale({ stretch }) {
+            return 1 + (stretch < 0 ? stretch * TREE_SHRINK : stretch);
+        }
+
+        function drawTree(elapsed, seconds, isCalm) {
+            if (!treeImage.naturalWidth) return;            // not loaded, or not on this page
+            updateTreeSprings(elapsed);
+            const treeWidth = getTreeWidth();
+            ctx.save();
+            // Scale from the foot of the trunk, so the tree never leaves the ground.
+            ctx.translate(width - TREE_MARGIN - treeWidth / 2, height);
+            ctx.scale(getTreeScale(treeSprings.width), getTreeScale(treeSprings.height));
+            ctx.drawImage(treeImage, -treeWidth / 2, -TREE_HEIGHT, treeWidth, TREE_HEIGHT);
+            treeLights.forEach(light => {
+                drawSprite(light.sprite, (light.across - 0.5) * treeWidth, (light.down - 1) * TREE_HEIGHT,
+                    LIGHT_SIZE, 0, getLightBrightness(light, seconds, isCalm));
+            });
+            ctx.restore();
+        }
+
         // Browsers pause requestAnimationFrame in hidden tabs, so no snow is
         // computed while nobody is looking.
         function animate(time) {
@@ -438,6 +594,7 @@
             const visibleCount = isCalm ? Math.ceil(flakes.length / 2) : flakes.length;
 
             ctx.clearRect(0, 0, width, height);
+            drawTree(elapsed, time / 1000, isCalm);     // first, so the snow and the presents land in front of it
             for (let i = 0; i < visibleCount; i++) {
                 const flake = flakes[i];
                 flake.y += flake.speed * speedFactor * elapsed;
@@ -450,6 +607,7 @@
             if (isCalm) {
                 flight = null;
                 presents = [];
+                landedPresents = [];
             } else {
                 updatePresents(elapsed, time / 1000);   // drawn first, so they come out from behind the sleigh
                 updateSanta(elapsed);
@@ -459,6 +617,11 @@
 
         resize();
         window.addEventListener("resize", resize);
+        // The Back button can bring a page back exactly as it was left; start it clean.
+        window.addEventListener("pagehide", () => {
+            presents = [];
+            landedPresents = [];
+        });
         window.requestAnimationFrame(animate);
     }
 

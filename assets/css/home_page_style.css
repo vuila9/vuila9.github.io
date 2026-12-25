@@ -525,6 +525,20 @@ body.is-touch .tiles article .image img {
     #snow-overlay { display: none; }
 }
 
+/* Catches clicks on the Christmas tree that snowfall.js draws (it also sets the size).
+   Cut to the tree's outline, so the page around it stays clickable. */
+#christmas-tree-click-area {
+    position: fixed;
+    bottom: 0;
+    z-index: 9999;
+    cursor: pointer;
+    user-select: none;
+    clip-path: polygon(50% 0, 66% 4%, 100% 80%, 70% 90%, 70% 100%, 30% 100%, 30% 90%, 0 80%, 34% 4%);
+}
+@media (prefers-reduced-motion: reduce) {
+    #christmas-tree-click-area { display: none; }
+}
+
 /* During the season (snowfall.js adds .christmas to <html>) the logo is a wreath,
    which has too much detail for the normal 2em icon size. */
 .christmas #header .logo .symbol img {
