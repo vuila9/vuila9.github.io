@@ -173,17 +173,30 @@ body {
 }
 
 /* <------------------------ABOUT PAGE: compact header---------------------------> */
-/* No intro text there, so the logo sits level with the Menu button and About Me
-   starts right below it. */
+/* No logo or intro text there, just a go back button level with the Menu button,
+   and About Me starts right below it. */
 .about-page #header {
     padding-top: 2em;
 }
-.about-page #header .logo {
-    margin-bottom: 0;
+/* Same look as the "<<" button on the project pages (project_page_style.css). */
+.about-page #home-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 50px;
+    padding: 0;
+    font-size: 15px;
+    letter-spacing: normal;
 }
 @media screen and (max-width: 736px) {
     .about-page #header {
         padding-top: 1em;
+    }
+    .about-page #home-btn {
+        width: 60px;
+        height: 36px;
+        font-size: 13px;
     }
 }
 
