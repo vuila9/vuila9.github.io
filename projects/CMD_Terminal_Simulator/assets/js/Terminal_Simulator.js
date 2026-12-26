@@ -206,11 +206,7 @@ function START_UBUNTU_TERMINAL() {
             LITERAL_NEXT = false;
             event.preventDefault();
             if (PASSWORD_IN_PROGRESS) return;
-            const typed = `^${key.toUpperCase()}`;
-            removeCursor();
-            COMMAND = COMMAND.slice(0, CURSOR_POS) + typed + COMMAND.slice(CURSOR_POS);
-            CURSOR_POS += typed.length;
-            redrawInputLine();
+            insertText(`^${key.toUpperCase()}`);
         }
         else if (key === 'c') {
             if (!window.getSelection().isCollapsed) return; // text is selected: let the browser copy it
@@ -249,6 +245,22 @@ function START_UBUNTU_TERMINAL() {
         appendCursor();
     }
 
+    // Pasted text, one line at a time (see pasteText in misc.js)
+    TERMINAL_CONSOLE.addEventListener('insert-text', (event) => {
+        LITERAL_NEXT = false;
+        TAB_LIST_READY = false;
+        insertText(event.detail);
+        TERMINAL_CONSOLE.scrollTop = TERMINAL_CONSOLE.scrollHeight;
+    });
+
+    // Adds text where the cursor is
+    function insertText(text) {
+        removeCursor();
+        COMMAND = COMMAND.slice(0, CURSOR_POS) + text + COMMAND.slice(CURSOR_POS);
+        CURSOR_POS += text.length;
+        redrawInputLine();
+    }
+
     // Shows COMMAND and the cursor again after either has changed
     function redrawInputLine() {
         const inputLine = TERMINAL_CONSOLE.querySelectorAll("span");
@@ -268,9 +280,9 @@ function START_UBUNTU_TERMINAL() {
             TERMINAL_CONSOLE.appendChild(terminal_cursor);
         else if (pos == 'middle') {
             const inputLine = TERMINAL_CONSOLE.querySelectorAll("span");
-            inputLine[inputLine.length - 1].innerHTML = `${COMMAND.slice(0, CURSOR_POS)}`;
-            inputLine[inputLine.length - 1].innerHTML += `<span id="terminal-cursor-select">${COMMAND[CURSOR_POS]}</span>`;
-            inputLine[inputLine.length - 1].innerHTML += `${COMMAND.slice(CURSOR_POS+1)}`;
+            inputLine[inputLine.length - 1].innerHTML = escapeHTML(COMMAND.slice(0, CURSOR_POS));
+            inputLine[inputLine.length - 1].innerHTML += `<span id="terminal-cursor-select">${escapeHTML(COMMAND[CURSOR_POS])}</span>`;
+            inputLine[inputLine.length - 1].innerHTML += escapeHTML(COMMAND.slice(CURSOR_POS+1));
         }
     }
 
@@ -278,7 +290,7 @@ function START_UBUNTU_TERMINAL() {
         document.getElementById('terminal-cursor')?.remove();
         const terminal_cursor_select = document.getElementById('terminal-cursor-select');
         if (terminal_cursor_select) {
-            TERMINAL_CONSOLE.lastChild.innerHTML = `${COMMAND}`
+            TERMINAL_CONSOLE.lastChild.textContent = COMMAND;
             terminal_cursor_select.remove();
         }
     }
@@ -551,11 +563,6 @@ function START_UBUNTU_TERMINAL() {
     // Own-property check, so names like 'constructor' or 'toString' are not mistaken for users.
     function userExists(username) {
         return Object.hasOwn(USERS, username);
-    }
-
-    // Escape '&' and '<' so user input can never be rendered as HTML tags. '>' is left alone since it is needed for echo redirection.
-    function escapeHTML(string) {
-        return string.replace(/&/g, '&amp;').replace(/</g, '&lt;');
     }
 
     // This replaces all occurrences of two or more repeated 'character' with a single 'character'.

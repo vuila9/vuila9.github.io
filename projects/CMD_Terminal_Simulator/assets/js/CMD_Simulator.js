@@ -152,6 +152,20 @@ function START_WINDOW_CMD() {
         CMD_CONSOLE.scrollTop = CMD_CONSOLE.scrollHeight; // scroll all the way down if any key is pressed
     });
 
+    // Pasted text, one line at a time (see pasteText in misc.js), added where the cursor is
+    CMD_CONSOLE.addEventListener('insert-text', (event) => {
+        removeCursor();
+        COMMAND = COMMAND.slice(0, CURSOR_POS) + event.detail + COMMAND.slice(CURSOR_POS);
+        CURSOR_POS += event.detail.length;
+        const inputLine = CMD_CONSOLE.querySelectorAll("span");
+        inputLine[inputLine.length - 1].innerText = `${THE_PROMPT}${COMMAND}`;
+        if (CURSOR_POS == COMMAND.length)
+            appendCursor();
+        else
+            appendCursor('middle');
+        CMD_CONSOLE.scrollTop = CMD_CONSOLE.scrollHeight;
+    });
+
     function appendCursor(pos='last') {
         const cmd_cursor = document.createElement('span');
         cmd_cursor.id = 'cmd-cursor';
@@ -160,9 +174,9 @@ function START_WINDOW_CMD() {
             CMD_CONSOLE.appendChild(cmd_cursor);
         else if (pos == 'middle') {
             const inputLine = CMD_CONSOLE.querySelectorAll("span");
-            inputLine[inputLine.length - 1].innerHTML = `${THE_PROMPT}${COMMAND.slice(0, CURSOR_POS)}`;
-            inputLine[inputLine.length - 1].innerHTML += `<u id="cmd-cursor-select">${COMMAND[CURSOR_POS]}</u>`;
-            inputLine[inputLine.length - 1].innerHTML += `${COMMAND.slice(CURSOR_POS+1)}`;
+            inputLine[inputLine.length - 1].innerHTML = escapeHTML(`${THE_PROMPT}${COMMAND.slice(0, CURSOR_POS)}`);
+            inputLine[inputLine.length - 1].innerHTML += `<u id="cmd-cursor-select">${escapeHTML(COMMAND[CURSOR_POS])}</u>`;
+            inputLine[inputLine.length - 1].innerHTML += escapeHTML(COMMAND.slice(CURSOR_POS+1));
         }
     }
 
@@ -170,7 +184,7 @@ function START_WINDOW_CMD() {
         document.getElementById('cmd-cursor')?.remove();
         const cmd_cursor_select = document.getElementById('cmd-cursor-select');
         if (cmd_cursor_select) {
-            CMD_CONSOLE.lastChild.innerHTML = `${THE_PROMPT}${COMMAND}`
+            CMD_CONSOLE.lastChild.textContent = `${THE_PROMPT}${COMMAND}`;
             cmd_cursor_select.remove();
         }
     }
@@ -191,7 +205,7 @@ function START_WINDOW_CMD() {
                 CMD_CONSOLE.innerHTML += `<br><span>${CURRENT_USER.getUsername()}</span><br>`;
                 break;
             default:
-                CMD_CONSOLE.innerHTML += `<br><span>'${command.split(" ")[0]}' is not recognized as an internal or external command,</span>`;
+                CMD_CONSOLE.innerHTML += `<br><span>'${escapeHTML(command.split(" ")[0])}' is not recognized as an internal or external command,</span>`;
                 CMD_CONSOLE.innerHTML += `<br><span>operable program or batch file.</span><br>`;
                 break;
         }
