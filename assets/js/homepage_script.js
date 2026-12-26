@@ -1,106 +1,101 @@
 // A script made to add project dynamically with ease. Only need to add to 'articlesData' for this to work.
-// Title/description text lives in i18n.js (assets/js/i18n.js), keyed by titleKey/descKey,
-// so the tiles re-render whenever the site language changes.
+// index.html holds a static copy of the tiles (for search engines and no-JS); keep both in sync.
 document.addEventListener("DOMContentLoaded", function() {
     // Get the section where the articles will be added
     const section = document.querySelector("#main .inner .tiles");
 
-    // Data for the articles. `titleKey`/`descKey` reference entries in the i18n
-    // dictionary; the actual text is resolved at render time for the active language.
-    // To put a corner badge on a tile, add `badgeKey: "badge.newUpdate"` to its entry
+    // Data for the articles.
+    // To put a corner badge on a tile, add `badge: "New update"` to its entry
     // and a matching .tile-badge span to its static tile in index.html.
     const articlesData = [
         // {
         //     imageSrc: "assets/img/pic08.jpg",
-        //     titleKey: "proj.wip.title",
-        //     descKey: "proj.wip.desc",
+        //     title: "Project name",
+        //     desc: "Short description",
         //     link: "projects/Project_name/Project_name.html"
         // },
         {
             imageSrc: "projects/3D_Tree/apple-touch-icon.png",
-            titleKey: "proj.tree3d.title",
-            descKey: "proj.tree3d.desc",
+            title: "3D Tree",
+            desc: "A 3D tree created with Meshy AI. Post your memes and messages right onto it for everyone to see.",
             link: "projects/3D_Tree/3D_Tree.html"
         },
         {
             imageSrc: "projects/Talk2Me/Talk2Me_icon.svg",
-            titleKey: "proj.talk2me.title",
-            descKey: "proj.talk2me.desc",
+            title: "Talk2Me",
+            desc: "A live chat room embedded from its own domain - message me and I reply in real time from Discord.",
             link: "projects/Talk2Me/Talk2Me.html"
         },
         {
             imageSrc: "assets/img/program_icons/stream_simulator_tile.jpg",
-            titleKey: "proj.stream.title",
-            descKey: "proj.stream.desc",
+            title: "Stream Simulator",
+            desc: "A streaming simulator that lets you role-play as a streamer with any audience size.",
             link: "projects/Stream_Simulator/Stream_Simulator.html"
         },
         {
             imageSrc: "assets/img/program_icons/snake_tile.jpg",
-            titleKey: "proj.snake.title",
-            descKey: "proj.snake.desc",
+            title: "Snake Game",
+            desc: "Snake game made using HTML, CSS, JS",
             link: "projects/Snake/Snake.html"
         },
         {
             imageSrc: "projects/Games/Games_icon.svg",
-            titleKey: "proj.games.title",
-            descKey: "proj.games.desc",
+            title: "Games",
+            desc: "A small collection of classic games recreated for the browser.",
             link: "projects/Games/Games.html"
         },
         {
             imageSrc: "assets/img/program_icons/paint_tile.jpg",
-            titleKey: "proj.paint.title",
-            descKey: "proj.paint.desc",
+            title: "Paint",
+            desc: "A paint program that allows users to draw.",
             link: "projects/MS_Paint/MS_Paint.html"
         },
         {
             imageSrc: "assets/img/program_icons/cube_tile.jpg",
-            titleKey: "proj.cube.title",
-            descKey: "proj.cube.desc",
+            title: "Cube",
+            desc: "A program featuring a 3D object created using Three.js and Blender.",
             link: "projects/Cube/Cube.html"
         },
         {
             imageSrc: "assets/img/program_icons/terminal_tile.jpg",
-            titleKey: "proj.terminal.title",
-            descKey: "proj.terminal.desc",
+            title: "Terminal Simulator",
+            desc: "A simulator for Windows CMD and Ubuntu Terminal command consoles.",
             link: "projects/CMD_Terminal_Simulator/CMD_Terminal_Simulator.html"
         },
         {
             // Hub page grouping Save File Decoder + Many mini-tools (like Games).
             imageSrc: "projects/Tools/Tools_icon.svg",
-            titleKey: "proj.tools.title",
-            descKey: "proj.tools.desc",
+            title: "Tools",
+            desc: "Handy browser utilities: a save file decoder for game saves, plus a set of mini-tools.",
             link: "projects/Tools/Tools.html"
         },
         {
             imageSrc: "assets/img/program_icons/sudoku_tile.jpg",
-            titleKey: "proj.sudoku.title",
-            descKey: "proj.sudoku.desc",
+            title: "Sudoku Game (v2)",
+            desc: "A Sudoku game with built-in solver, featuring a fully implemented GUI using JavaScript, HTML, and CSS.",
             link: "projects/Sudoku_JS/Sudoku_JS.html"
         },
         // {
         //     imageSrc: "assets/img/pic03.jpg",
-        //     titleKey: "proj.sudokuPy.title",
-        //     descKey: "proj.sudokuPy.desc",
+        //     title: "Sudoku Game",
+        //     desc: "A Python-based Sudoku game with a built-in solver, featuring a fully implemented GUI using Tkinter.",
         //     link: "projects/Sudoku_Solver/Sudoku_Solver.html"
         // },
         {
             imageSrc: "assets/img/program_icons/restaurant_tile.jpg",
-            titleKey: "proj.restaurant.title",
-            descKey: "proj.restaurant.desc",
+            title: "Web-based Restaurant",
+            desc: "A web-based online restaurant using MongoDB for storing order database and Node.js for server hosting.",
             link: "projects/Web-based_Restaurant/Web-based_Restaurant.html"
         },
         {
             imageSrc: "assets/img/program_icons/storeapp_tile.jpg",
-            titleKey: "proj.store.title",
-            descKey: "proj.store.desc",
+            title: "Store Application",
+            desc: "A Java-based application with a graphical user interface (GUI).",
             link: "projects/Store_Application/Store_Application.html"
         }
     ];
 
-    // Resolve a translation key via the i18n helper, falling back to the key itself.
-    const tr = (key) => (window.i18n && window.i18n.t ? window.i18n.t(key) : key);
-
-    // (Re)build all the project tiles in the current language.
+    // Build all the project tiles, replacing the static copy.
     function renderTiles() {
         section.innerHTML = "";
         articlesData.forEach(data => {
@@ -141,14 +136,14 @@ document.addEventListener("DOMContentLoaded", function() {
             // Create the h2 element for the title
             const h2 = document.createElement("h2");
             h2.className = 'program_title';
-            h2.textContent = tr(data.titleKey);
+            h2.textContent = data.title;
 
             // Create the div with the paragraph for the description
             const contentDiv = document.createElement("div");
             contentDiv.className = "content";
 
             const paragraph = document.createElement("p");
-            paragraph.textContent = tr(data.descKey);
+            paragraph.textContent = data.desc;
             contentDiv.appendChild(h2);
             contentDiv.appendChild(paragraph);
 
@@ -158,10 +153,10 @@ document.addEventListener("DOMContentLoaded", function() {
             article.appendChild(anchor);
 
             // Optional "New update"-style corner badge
-            if (data.badgeKey) {
+            if (data.badge) {
                 const badge = document.createElement("span");
                 badge.className = "tile-badge";
-                badge.textContent = tr(data.badgeKey);
+                badge.textContent = data.badge;
                 article.appendChild(badge);
             }
 
@@ -170,16 +165,14 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
-    // Initial render, plus a re-render whenever the language toggle fires.
     renderTiles();
-    document.addEventListener("languagechange", renderTiles);
 
     // Touch devices can't hover, so a long-press on a tile normally just
     // triggers the browser's default hold behavior (callout menu / text or
     // image selection). Replace that with the same hover reveal desktop gets:
     // toggle a "touch-hover" class while the finger is held down (see the
     // body.is-touch.touch-hover rules in home_page_style.css). Delegated on
-    // the section so it keeps working after renderTiles() rebuilds the tiles.
+    // the section, so it works for every tile renderTiles() adds.
     //
     // A touch only counts as a "hold" (and shows the preview) once it has
     // been down for HOLD_DELAY without moving. A touch released before that

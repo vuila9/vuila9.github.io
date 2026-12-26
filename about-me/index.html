@@ -41,7 +41,6 @@
 		<meta property="og:url" content="https://vuila9.github.io/about-me/" />
 		<meta property="og:image" content="https://vuila9.github.io/assets/img/misc/og-image.jpg?v=2" />
 		<meta property="og:locale" content="en_US" />
-		<meta property="og:locale:alternate" content="vi_VN" />
 
 		<!-- Twitter / X -->
 		<meta name="twitter:card" content="summary_large_image" />
@@ -62,26 +61,6 @@
 		<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NXVSDNVW"
 		height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 		<!-- End Google Tag Manager (noscript) -->
-		<!-- Language toggle (shows the flag of the language you switch TO) -->
-			<button id="lang-toggle" type="button" aria-label="Switch language">
-				<!-- Vietnam flag: shown while site is in English -->
-				<svg class="flag flag-vn" viewBox="0 0 30 20" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-					<rect width="30" height="20" fill="#da251d"/>
-					<polygon fill="#ff0" points="15,4 16.41,8.06 20.71,8.15 17.28,10.74 18.53,14.85 15,12.4 11.47,14.85 12.72,10.74 9.29,8.15 13.59,8.06"/>
-				</svg>
-				<!-- UK flag: shown while site is in Vietnamese -->
-				<svg class="flag flag-en" viewBox="0 0 60 30" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-					<clipPath id="ukClip"><path d="M0,0 v30 h60 v-30 z"/></clipPath>
-					<clipPath id="ukDiag"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath>
-					<g clip-path="url(#ukClip)">
-						<path d="M0,0 v30 h60 v-30 z" fill="#012169"/>
-						<path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/>
-						<path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#ukDiag)" stroke="#c8102e" stroke-width="4"/>
-						<path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/>
-						<path d="M30,0 v30 M0,15 h60" stroke="#c8102e" stroke-width="6"/>
-					</g>
-				</svg>
-			</button>
 		<!-- Wrapper -->
 			<div id="wrapper">
 				<!-- Header -->
@@ -89,12 +68,12 @@
 						<div class="inner">
 							<!-- Logo (back to the homepage) -->
 								<a href="../" class="logo">
-									<span class="symbol"><img src="../assets/img/misc/icon-256.png" alt="Vuila9 Playground logo" data-christmas-src="../assets/img/theme/Christmas/christmas_wreath_icon.webp" data-christmas-alt="Christmas wreath" data-newyear-src="../assets/img/theme/Christmas/newyear_2027_icon.webp" data-newyear-alt="2026 crossed out, 2027 in gold" data-newyear-only="2027" /></span><span class="title" data-i18n="home.logoTitle" data-christmas-i18n="home.logoTitleChristmas" data-newyear-i18n="home.logoTitleNewYear">VUILA9</span>
+									<span class="symbol"><img src="../assets/img/misc/icon-256.png" alt="Vuila9 Playground logo" data-christmas-src="../assets/img/theme/Christmas/christmas_wreath_icon.webp" data-christmas-alt="Christmas wreath" data-newyear-src="../assets/img/theme/Christmas/newyear_2027_icon.webp" data-newyear-alt="2026 crossed out, 2027 in gold" data-newyear-only="2027" /></span><span class="title" data-christmas-text="Merry Christmas" data-newyear-text="Happy New Year!">VUILA9</span>
 								</a>
 							<!-- Nav -->
 								<nav>
 									<ul>
-										<li><a href="#menu" data-i18n="nav.menu">Menu</a></li>
+										<li><a href="#menu">Menu</a></li>
 									</ul>
 								</nav>
 						</div>
@@ -102,20 +81,20 @@
 
 				<!-- Menu -->
 					<nav id="menu">
-						<h1 data-i18n="nav.menu">Menu</h1>
+						<h1>Menu</h1>
 						<ul>
-							<li><a href="../"><h3 data-i18n="nav.home">Home</h3></a></li>
-							<li><a href="../#main"><h3 data-i18n="nav.projects">Projects</h3></a></li>
-							<li><a href="#about-me"><h3 data-i18n="nav.about">About Me</h3></a></li>
-							<li><a href="#experience"><h3 data-i18n="nav.experience">Experience</h3></a></li>
-							<li><a href="../stat"><h3 data-i18n="nav.stat">Stat</h3></a></li>
+							<li><a href="../"><h3>Home</h3></a></li>
+							<li><a href="../#main"><h3>Projects</h3></a></li>
+							<li><a href="#about-me"><h3>About Me</h3></a></li>
+							<li><a href="#experience"><h3>Experience</h3></a></li>
+							<li><a href="../stat"><h3>Stat</h3></a></li>
 						</ul>
 					</nav>
 
 				<!-- About Me -->
 					<section id="about-me">
 						<div class="inner">
-							<h1 class="center-text" style="color: rgb(46, 46, 46);"><u data-i18n="section.about">ABOUT ME</u></h1>
+							<h1 class="center-text" style="color: rgb(46, 46, 46);"><u>ABOUT ME</u></h1>
 							<div class="about-me-body">
 								<!-- Command prompt terminal -->
 								<div id="command-console">
@@ -129,15 +108,15 @@
 										<p class="cmd-log">(c) Microsoft Corporation. All rights reserved.</p>
 										<p style="margin: 0; height: 16px"></p>
 										<p class="cmd-log">C:\Users\vuila9>whoami</p>
-										<p class="cmd-log" data-i18n="about.whoami1">It all started with a passion for computer science because I love coding. While I initially enjoyed math and physics, I found them too dry to pursue professionally. My interest in coding began in high school when I was unsure about which course to study. As I explored coding further, my love for it grew. Eventually, I realized that being good at math actually complements computer science, and I finally discovered my career path.</p>
+										<p class="cmd-log">It all started with a passion for computer science because I love coding. While I initially enjoyed math and physics, I found them too dry to pursue professionally. My interest in coding began in high school when I was unsure about which course to study. As I explored coding further, my love for it grew. Eventually, I realized that being good at math actually complements computer science, and I finally discovered my career path.</p>
 										<p></p>
-										<p class="cmd-log" data-i18n="about.whoami2">My diligent efforts during university were rewarded when I secured an internship at BlackBerry QNX. During my time there, I gained invaluable insights into the realities of a professional environment, particularly in software development and engineering roles. Additionally, I had the opportunity to engage in various social aspects, including team meetings, discussions, and assuming responsibilities. The knowledge and experiences I acquired during this internship were beyond the scope of classroom learning.</p>
+										<p class="cmd-log">My diligent efforts during university were rewarded when I secured an internship at BlackBerry QNX. During my time there, I gained invaluable insights into the realities of a professional environment, particularly in software development and engineering roles. Additionally, I had the opportunity to engage in various social aspects, including team meetings, discussions, and assuming responsibilities. The knowledge and experiences I acquired during this internship were beyond the scope of classroom learning.</p>
 										<p></p>
-										<p class="cmd-log" data-i18n="about.whoami3">After the internship, I returned to complete my university studies at Carleton. Although the job search turned out to be more challenging than I anticipated, I made the decision to regroup and invest in my personal growth. After reassessing my situation, I recognized that my lack of experience was a significant factor. Consequently, I have concentrated on enhancing my professional skills by creating numerous small to medium-sized projects.</p>
+										<p class="cmd-log">After the internship, I returned to complete my university studies at Carleton. Although the job search turned out to be more challenging than I anticipated, I made the decision to regroup and invest in my personal growth. After reassessing my situation, I recognized that my lack of experience was a significant factor. Consequently, I have concentrated on enhancing my professional skills by creating numerous small to medium-sized projects.</p>
 										<p></p>
-										<p class="cmd-log" data-i18n="about.whoami4">I traveled to Canada in June 2017 to study abroad. Started in Grade 11 at Glebe CI, Ottawa. I then went to Carleton University for 4.5 years of study. Lived and worked for another 2 years. February 2026, my journey here finally concluded, and I decided it was a good time to go home, in Vietnam.</p>
+										<p class="cmd-log">I traveled to Canada in June 2017 to study abroad. Started in Grade 11 at Glebe CI, Ottawa. I then went to Carleton University for 4.5 years of study. Lived and worked for another 2 years. February 2026, my journey here finally concluded, and I decided it was a good time to go home, in Vietnam.</p>
 										<p></p>
-										<p class="cmd-log" data-i18n-html="about.reachSocials">You can reach out to me through my socials down <a class="cmd-log cmd-highlight" href="#footer">below</a>.</p>
+										<p class="cmd-log">You can reach out to me through my socials down <a class="cmd-log cmd-highlight" href="#footer">below</a>.</p>
 										<p style="margin: 0; height: 16px"></p>
 										<p class="cmd-log">C:\Users\vuila9><b><span class="cursor">_</span></b></p>
 									</div>
@@ -150,26 +129,26 @@
 					<section id="experience">
 						<div class="inner" >
 							<br>
-							<h1 class="center-text" style="color: rgb(46, 46, 46);"><u data-i18n="section.experience">EXPERIENCE</u></h1>
+							<h1 class="center-text" style="color: rgb(46, 46, 46);"><u>EXPERIENCE</u></h1>
 							<div class="row">
 								<div class="col-lg p-3 stickyPage rotate-left shadow exp-note" style="width: 60%; margin: auto;">
 									<div class="exp-header" role="button" tabindex="0" aria-expanded="false" aria-controls="exp-coop-body">
 										<span class="exp-toggle-icon" aria-hidden="true"></span>
-										<h3 style="letter-spacing: -1px; margin-bottom: 1px;" data-i18n="exp.coop.role">Command Line Tools Co-op</h3>
-										<h3 style="letter-spacing: -1px; margin-bottom: 1px;" data-i18n="exp.coop.company">BlackBerry QNX</h3>
-										<h4 style="letter-spacing: -1px; margin-bottom: 4px;" data-i18n="exp.coop.date">May 2022 - Dec 2022</h4>
-										<span class="exp-hint" data-i18n="exp.clickHint">Click to read more</span>
+										<h3 style="letter-spacing: -1px; margin-bottom: 1px;">Command Line Tools Co-op</h3>
+										<h3 style="letter-spacing: -1px; margin-bottom: 1px;">BlackBerry QNX</h3>
+										<h4 style="letter-spacing: -1px; margin-bottom: 4px;">May 2022 - Dec 2022</h4>
+										<span class="exp-hint">Click to read more</span>
 									</div>
 									<div class="exp-body" id="exp-coop-body">
 										<div class="exp-body-inner">
 											<ul><b>
-												<li data-i18n="exp.coop.li1">Focused on Linux OS, Bash scripting, Python scripting, and C programming</li>
-												<li data-i18n="exp.coop.li2">Tested compatibility of over 300 GNU commands and their flags in BlackBerry's QNX OS</li>
-												<li data-i18n="exp.coop.li3">Enhanced and added five features to front-end and back-end of software usage tracking tool using HTML, Python, JavaScript scripting as base code</li>
-												<li data-i18n="exp.coop.li4">Conducted extensive Python automation scripting, utilizing Pytest to automatically check status of over 40 QNX targets using the Paramiko SSH library</li>
-												<li data-i18n="exp.coop.li5">Performed bug testing on 40 'verification' JIRA tickets to ensure bug fixes work correctly</li>
-												<li data-i18n="exp.coop.li6">Responsible for resolving over 20 JIRA bug tickets submitted by other testers and BlackBerry's customers, utilizing advanced debugging tools such as GDB and PDB</li>
-												<li data-i18n="exp.coop.li7">Developed Python log parser to extract and convert data from over 250,000 test logs on internal report server database into easily readable format</li>
+												<li>Focused on Linux OS, Bash scripting, Python scripting, and C programming</li>
+												<li>Tested compatibility of over 300 GNU commands and their flags in BlackBerry's QNX OS</li>
+												<li>Enhanced and added five features to front-end and back-end of software usage tracking tool using HTML, Python, JavaScript scripting as base code</li>
+												<li>Conducted extensive Python automation scripting, utilizing Pytest to automatically check status of over 40 QNX targets using the Paramiko SSH library</li>
+												<li>Performed bug testing on 40 'verification' JIRA tickets to ensure bug fixes work correctly</li>
+												<li>Responsible for resolving over 20 JIRA bug tickets submitted by other testers and BlackBerry's customers, utilizing advanced debugging tools such as GDB and PDB</li>
+												<li>Developed Python log parser to extract and convert data from over 250,000 test logs on internal report server database into easily readable format</li>
 												</b>
 											</ul>
 										</div>
@@ -178,32 +157,32 @@
 							</div>
 							<div class="row">
 								<div class="col-lg p-3 stickyNote rotate-right shadow" >
-									<h3 style="letter-spacing: -1px; margin-bottom: 1px;" data-i18n="exp.edu.heading">Education</h3>
-									<h3 style="letter-spacing: -1px; margin-bottom: 1px;" data-i18n="exp.edu.school">Carleton University</h3>
-									<h3 style="letter-spacing: -1px; margin-bottom: 1px;" data-i18n="exp.edu.degree">Bachelor in Computer Science (Honours)</h3>
-									<h4 style="letter-spacing: -1px; margin-bottom: 8px;" data-i18n="exp.edu.date">Sept 2019 - May 2024</h4>
+									<h3 style="letter-spacing: -1px; margin-bottom: 1px;">Education</h3>
+									<h3 style="letter-spacing: -1px; margin-bottom: 1px;">Carleton University</h3>
+									<h3 style="letter-spacing: -1px; margin-bottom: 1px;">Bachelor in Computer Science (Honours)</h3>
+									<h4 style="letter-spacing: -1px; margin-bottom: 8px;">Sept 2019 - May 2024</h4>
 									<ul><b>
-										<li data-i18n="exp.edu.li1">Achieved average of A on major CompSci courses</li>
-										<li data-i18n="exp.edu.li2">Participated in various social events and group projects</li>
-										<li data-i18n="exp.edu.li3">Other relatable courses: Statistic, Mathematics, Business</li>
+										<li>Achieved average of A on major CompSci courses</li>
+										<li>Participated in various social events and group projects</li>
+										<li>Other relatable courses: Statistic, Mathematics, Business</li>
 										</b>
 									</ul>
 								</div>
 								<div class="col-lg p-3 stickyNote rotate-right shadow">
-									<h3 style="letter-spacing: -1px; margin-bottom: 8px;" data-i18n="exp.coursework">Coursework & Interests</h3>
+									<h3 style="letter-spacing: -1px; margin-bottom: 8px;">Coursework & Interests</h3>
 									<ul><b>
-										<li data-i18n="exp.course.li1">Algorithms, Discrete Structures</li>
-										<li data-i18n="exp.course.li2">Object-Oriented Design</li>
-										<li data-i18n="exp.course.li3">Cybersecurity, AI</li>
-										<li data-i18n="exp.course.li4">Web Applications</li>
-										<li data-i18n="exp.course.li5">Systems Programming, Distributed OS</li>
+										<li>Algorithms, Discrete Structures</li>
+										<li>Object-Oriented Design</li>
+										<li>Cybersecurity, AI</li>
+										<li>Web Applications</li>
+										<li>Systems Programming, Distributed OS</li>
 										</b>
 									</ul>
 								</div>
 							</div>
 							<div class="row">
 								<div class="col-lg p-3 stickyNote rotate-right shadow">
-									<h3 style="letter-spacing: -1px; margin-bottom: 8px;" data-i18n="exp.languages">Languages</h3>
+									<h3 style="letter-spacing: -1px; margin-bottom: 8px;">Languages</h3>
 									<ul><b>
 										<li>Python</li>
 										<li>Java</li>
@@ -216,25 +195,25 @@
 									</ul>
 								</div>
 								<div class="col-lg p-3 stickyNote rotate-left shadow">
-									<h3 style="letter-spacing: -1px; margin-bottom: 8px;" data-i18n="exp.tools">Tools</h3>
+									<h3 style="letter-spacing: -1px; margin-bottom: 8px;">Tools</h3>
 									<ul><b>
-										<li data-i18n="exp.tools.li1">Git, Pytest, GDB/PDB, CVAT, YOLO</li>
-										<li data-i18n="exp.tools.li2">Linux, Windows, Oracle VM VirtualBox</li>
-										<li data-i18n="exp.tools.li3">Frameworks: React 19, Next.js, Astro, Node.js</li>
-										<li data-i18n="exp.tools.li4">Libraries: Tailwind CSS, Qt, PyQt, Tkinter, Konva</li>
-										<li data-i18n="exp.tools.li5">Database & CMS: SQLite, Sanity CMS</li>
-										<li data-i18n="exp.tools.li6">Server & Host: CloudFlare, GitHub Pages</li>
+										<li>Git, Pytest, GDB/PDB, CVAT, YOLO</li>
+										<li>Linux, Windows, Oracle VM VirtualBox</li>
+										<li>Frameworks: React 19, Next.js, Astro, Node.js</li>
+										<li>Libraries: Tailwind CSS, Qt, PyQt, Tkinter, Konva</li>
+										<li>Database & CMS: SQLite, Sanity CMS</li>
+										<li>Server & Host: CloudFlare, GitHub Pages</li>
 										</b>
 									</ul>
 								</div>
 							</div>
 							<div class="row">
 								<div class="col-lg p-3 stickyNote rotate-left shadow" style="width: 60%; margin: auto;">
-									<h3 style="letter-spacing: -1px; margin-bottom: 8px;" data-i18n="exp.personal.heading">Personal skills</h3>
+									<h3 style="letter-spacing: -1px; margin-bottom: 8px;">Personal skills</h3>
 									<ul><b>
-										<li data-i18n="exp.personal.li1">Computer hardware assembly</li>
-										<li data-i18n="exp.personal.li2">Computer software troubleshooting</li>
-										<li data-i18n="exp.personal.li3">Fluent in English, Vietnamese</li>
+										<li>Computer hardware assembly</li>
+										<li>Computer software troubleshooting</li>
+										<li>Fluent in English, Vietnamese</li>
 										</b>
 									</ul>
 								</div>
@@ -247,7 +226,7 @@
 					<footer id="footer">
 						<div class="inner">
 							<section>
-								<h2 data-i18n="footer.connect">Connect</h2>
+								<h2>Connect</h2>
 								<ul class="icons">
 									<li><a href="https://www.linkedin.com/in/jxnguyen/" target="_blank" class="icon brands style2 fa-linkedin-in"><span class="label">LinkedIn</span></a></li>
 									<li><a href="https://github.com/vuila9" target="_blank" class="icon brands style2 fa-github"><span class="label">GitHub</span></a></li>
@@ -255,10 +234,10 @@
 								</ul>
 							</section>
 							<section>
-								<h2 data-i18n="footer.aboutSite">About Site</h2>
-								<p><span data-i18n="footer.aboutSiteText">This is my personal portfolio, built using a free template from </span><a class="template-link" href="https://html5up.net/phantom" target="_blank"><b>HTML5up</b></a></p>
+								<h2>About Site</h2>
+								<p><span>This is my personal portfolio, built using a free template from </span><a class="template-link" href="https://html5up.net/phantom" target="_blank"><b>HTML5up</b></a></p>
 							</section>
-							<p class="copyright" data-i18n="footer.copyright">Copyright © Khoa X Nguyen 2024-2027</p>
+							<p class="copyright">Copyright © Khoa X Nguyen 2024-2027</p>
 						</div>
 					</footer>
 			</div>
@@ -269,7 +248,6 @@
 			<script src="../assets/js/breakpoints.min.js"></script>
 			<script src="../assets/js/util.js"></script>
 			<script src="../assets/js/main.js"></script>
-			<script src="../assets/js/i18n.js"></script>
 			<script src="../assets/js/about_me_script.js"></script>
 			<script src="../assets/js/cmd_selection.js"></script>
 			<script src="../assets/js/snowfall.js" data-santa="../assets/img/theme/Christmas/santacart.png" data-tree="../assets/img/theme/Christmas/christmas_tree_small.webp" data-fireworks></script>

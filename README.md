@@ -6,7 +6,7 @@ Personal portfolio of **Khoa Xuan Nguyen**, Computer Science graduate (Carleton 
 
 [![Khoa Xuan Nguyen — Portfolio](assets/img/misc/og-image.jpg)](https://vuila9.github.io/)
 
-The site covers my background, work experience and education, along with a growing collection of projects you can use right in the browser. It's available in **English and Vietnamese** and is built to work on both desktop and mobile.
+The site covers my background, work experience and education, along with a growing collection of projects you can use right in the browser. It is built to work on both desktop and mobile.
 
 ---
 
@@ -67,7 +67,6 @@ I wrote every project up to and including Stream Simulator by hand, with no AI a
 **The site itself**
 - **HTML5, CSS3 / Sass, vanilla JavaScript.** No framework and no build step. jQuery is included through the template.
 - **[HTML5 UP Phantom](https://html5up.net/phantom)** template as the base layout.
-- **Custom i18n system** with an English / Vietnamese toggle that remembers your choice.
 - **GitHub Pages** hosting, deployed automatically with GitHub Actions.
 - **Google Analytics 4** through Google Tag Manager. You can see the live results on the [Stat page](https://vuila9.github.io/stat/), a public dashboard of the site's own GA4 traffic data.
 - SEO basics: Open Graph / Twitter cards, JSON-LD structured data, `sitemap.xml` and `robots.txt`.
@@ -118,7 +117,7 @@ vuila9.github.io/
 - `index.html`: the main portfolio page
 - `about-me/index.html`: the About page (background, experience)
 - `projects/`: one self-contained folder per project, each with its own page, icon and `assets/` (CSS, JS, images)
-- `assets/`: shared site files: `css/`, `sass/`, `js/` (including the tile renderer and translations), `img/`, `webfonts/` and `attachment/` (resume)
+- `assets/`: shared site files: `css/`, `sass/`, `js/` (including the tile renderer), `img/`, `webfonts/` and `attachment/` (resume)
 
 ---
 

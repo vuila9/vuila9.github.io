@@ -27,13 +27,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     });
-
-    // Text length differs between languages; recompute open notes' heights.
-    document.addEventListener("languagechange", () => {
-        document.querySelectorAll(".exp-note.exp-open .exp-body").forEach(body => {
-            body.style.maxHeight = body.scrollHeight + "px";
-        });
-    });
 });
 
 // Disable right-click for the container

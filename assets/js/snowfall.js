@@ -12,9 +12,9 @@
 // data-fireworks (no value) adds fireworks around New Year.
 //
 // It also dresses up the page: during the season, any element with data-christmas-src,
-// data-christmas-alt or data-christmas-i18n gets that value in place of its normal
-// src, alt or data-i18n (the homepage's logo and title use this). Around New Year,
-// data-newyear-src, -alt and -i18n go on top of that in the same way. A picture with a
+// data-christmas-alt or data-christmas-text gets that value in place of its normal
+// src, alt or text (the homepage's logo and title use this). Around New Year,
+// data-newyear-src, -alt and -text go on top of that in the same way. A picture with a
 // year drawn in it also needs data-newyear-only="2027": in any other year it is skipped
 // and the Christmas one stays.
 // ---------------------------------------------------------------------------
@@ -853,12 +853,10 @@
         // A hint for the Easter egg, shown until this visitor sets it off for the first time.
         // Tapping the bubble counts as tapping the tree.
         function addTreeBubble() {
-            const key = "home.christmasTreeBubble";
             treeBubble = document.createElement("div");
             treeBubble.id = "christmas-tree-bubble";
             treeBubble.setAttribute("aria-hidden", "true");
-            treeBubble.setAttribute("data-i18n", key);          // follows later language changes
-            treeBubble.textContent = window.i18n?.t?.(key) ?? "Tap me";
+            treeBubble.textContent = "Tap me";
             treeBubble.style.right = `${TREE_MARGIN + getTreeWidth() / 2}px`;       // centred by the CSS
             treeBubble.style.bottom = `${TREE_HEIGHT + BUBBLE_GAP}px`;
             treeBubble.addEventListener("click", tapTree);
@@ -944,12 +942,13 @@
         window.requestAnimationFrame(animate);
     }
 
-    // This runs before i18n.js fills in the texts, so it only has to swap the keys.
     function swapIn(theme, canUse = () => true) {
-        ["src", "alt", "i18n"].forEach(name => {
-            const attribute = name === "i18n" ? "data-i18n" : name;
+        ["src", "alt", "text"].forEach(name => {
             document.querySelectorAll(`[data-${theme}-${name}]`).forEach(element => {
-                if (canUse(element)) element.setAttribute(attribute, element.getAttribute(`data-${theme}-${name}`));
+                if (!canUse(element)) return;
+                const value = element.getAttribute(`data-${theme}-${name}`);
+                if (name === "text") element.textContent = value;
+                else element.setAttribute(name, value);
             });
         });
     }
