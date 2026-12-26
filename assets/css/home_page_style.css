@@ -178,8 +178,16 @@ body {
 .about-page #header {
     padding-top: 2em;
 }
-/* Same look as the "<<" button on the project pages (project_page_style.css). */
+/* The button is out of the flow, so this keeps its row's height above About Me. */
+.about-page #header > .inner {
+    min-height: 50px;
+}
+/* Same look and corner position as the "<<" button on the project pages
+   (project_page_style.css). */
 .about-page #home-btn {
+    position: absolute;
+    top: 30px;
+    left: 40px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -193,7 +201,12 @@ body {
     .about-page #header {
         padding-top: 1em;
     }
+    .about-page #header > .inner {
+        min-height: 36px;
+    }
     .about-page #home-btn {
+        top: 12px;
+        left: 20px;
         width: 60px;
         height: 36px;
         font-size: 13px;
