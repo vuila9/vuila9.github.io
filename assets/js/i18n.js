@@ -29,7 +29,7 @@ const SUPPORTED_LANGS = ["en", "vi"];
 const translations = {
     en: {
         // --- Header / intro ---
-        "home.logoTitle": "My name is Khoa Xuan Nguyen",
+        "home.logoTitle": "VUILA9",
         "home.logoTitleChristmas": "Merry Christmas",
         "home.logoTitleNewYear": "Happy New Year!",
         "home.christmasTreeBubble": "Tap me",
@@ -47,7 +47,7 @@ const translations = {
         "nav.stat": "Stat",
 
         // --- Section headings ---
-        "section.projects": "PROJECTS",
+        "section.projects": "FUN STUFFS",
         "section.about": "ABOUT ME",
         "section.experience": "EXPERIENCE",
 
@@ -109,7 +109,7 @@ const translations = {
         "footer.aboutSite": "About Site",
         "footer.aboutSiteText": "This is my personal portfolio, built using a free template from ",
         "footer.connect": "Connect",
-        "footer.copyright": "Copyright © Khoa X Nguyen 2024-2026",
+        "footer.copyright": "Copyright © Khoa X Nguyen 2024-2027",
 
         // --- Project tiles (rendered by homepage_script.js) ---
         "proj.games.title": "Games",
@@ -149,7 +149,7 @@ const translations = {
     },
     vi: {
         // --- Header / intro ---
-        "home.logoTitle": "Tôi tên là Nguyễn Xuân Khoa",
+        "home.logoTitle": "VUILA9",
         "home.logoTitleChristmas": "Giáng Sinh vui vẻ",
         "home.logoTitleNewYear": "Chúc Mừng Năm Mới!",
         "home.christmasTreeBubble": "Chạm vào tôi",
@@ -167,7 +167,7 @@ const translations = {
         "nav.stat": "Thống kê",
 
         // --- Section headings ---
-        "section.projects": "PROJECTS",
+        "section.projects": "FUN STUFFS",
         "section.about": "VỀ TÔI",
         "section.experience": "EXPERIENCE",
 

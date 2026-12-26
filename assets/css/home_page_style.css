@@ -33,8 +33,30 @@ body {
 #footer p {
     font-size: 1.15em;
 }
+/* Connect and About Site: two equal columns side by side in the middle of the page,
+   narrow enough to wrap the About Site text onto two even lines */
+#footer > .inner {
+    justify-content: center;
+}
+#footer > .inner section:nth-child(n) { /* :nth-child to outrank the widths in main.css */
+    width: min(22em, 50%);
+    margin: 0;
+    text-align: center;
+}
+#footer section p {
+    text-wrap: balance;
+}
 #footer .template-link {
     color: rgba(47, 0, 255, 0.479);
+}
+#footer .icons {
+    display: flex;
+    justify-content: center;
+    gap: 1em;
+    margin: 0;
+}
+#footer .icons li {
+    padding: 0;
 }
 /* Social links: just the icon, without the template's button frame. The box keeps
    its height so it stays easy to tap. */
@@ -54,13 +76,14 @@ body {
     text-align: center;
     color: inherit;
 }
-/* The template flips the two columns on phones; keep About Site first. */
+/* On phones they are stacked. The template flips their order there; keep Connect first. */
 @media screen and (max-width: 736px) {
-    #footer > .inner section:nth-child(1) {
-        margin: 0 0 2em 0;
-    }
-    #footer > .inner section:nth-child(2) {
+    #footer > .inner section:nth-child(n) {
         order: 0;
+        width: 100%;
+    }
+    #footer > .inner section:nth-child(1) {
+        margin-bottom: 2em;
     }
 }
 
