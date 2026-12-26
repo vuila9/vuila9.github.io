@@ -1,0 +1,21 @@
+/* Whole-row text selection for the CMD and Ubuntu Terminal windows, like the real
+   ones. Used by the About page and the CMD/Terminal Simulator; cmd_selection.js adds
+   the class and sets the position and size of the three boxes that form the block. */
+:root {
+    --cmd-selection-bg: white;
+}
+.has-block-selection {
+    background-image:
+        linear-gradient(var(--cmd-selection-bg), var(--cmd-selection-bg)),
+        linear-gradient(var(--cmd-selection-bg), var(--cmd-selection-bg)),
+        linear-gradient(var(--cmd-selection-bg), var(--cmd-selection-bg));
+    background-repeat: no-repeat;
+    background-size: 0 0;         /* nothing selected yet */
+    background-attachment: local; /* scrolls with the text */
+}
+/* The block replaces the browser's own highlight. The Ubuntu Terminal swaps the colours
+   of selected text, so its coloured parts keep their own highlight on top of the block. */
+#cmd-body.has-block-selection *::selection,
+#terminal-body.has-block-selection *:not(.terminal-prompt, .terminal-directory, .terminal-file-exec)::selection {
+    background: transparent !important;
+}

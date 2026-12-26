@@ -15,9 +15,40 @@ switchElement.addEventListener('click', function() {
         START_UBUNTU_TERMINAL();
         
     } else {
-        document.getElementById("command-console").innerHTML = '<div id="cmd-bar"><img class="cmd-img" src="assets/img/topleft_cmd_white.png" alt="Left Image" style="float: left; height: 31px;"><img class="cmd-img" src="assets/img/topright_cmd_white.png" alt="Right Image" style="float: right; height: 31px;"></div><div id="cmd-body" tabindex="0"><span>Microsoft Windows [Version 10.5.18071.1703]<br>(c) Microsoft Corporation. All rights reserved.<br><br></span></div>';
+        document.getElementById("command-console").innerHTML = '<div id="cmd-bar"><img class="cmd-img" src="assets/img/topleft_cmd_white.png" alt="Left Image" style="float: left; height: 31px;"><img class="cmd-img" src="assets/img/topright_cmd_white.png" alt="Right Image" style="float: right; height: 31px;"></div><div id="cmd-body" tabindex="0"><span>Microsoft Windows [Version 10.5.18071.17031]<br>(c) Microsoft Corporation. All rights reserved.<br><br></span></div>';
         START_WINDOW_CMD();
     }
+});
+
+// Keys that do nothing on their own
+const MODIFIER_KEYS = ['Shift', 'Control', 'Alt', 'Meta'];
+
+// Ctrl+letter (or Cmd+letter on a Mac), which must not type the letter. AltGr counts as
+// Ctrl+Alt on Windows and is needed to type characters like @ on some keyboards.
+function isShortcut(event) {
+    return (event.ctrlKey || event.metaKey) && !event.altKey && event.key.length === 1;
+}
+
+// Typing while text is selected, like the real ones: Windows CMD drops the selection on
+// any key, Ubuntu keeps it until a key changes the selected text itself.
+const consoleWindow = document.getElementById('command-console');
+let textBeforeKey = '';
+
+// Runs before the console handles the key ("true" = on the way down to it)...
+consoleWindow.addEventListener('keydown', function() {
+    textBeforeKey = window.getSelection().toString();
+}, true);
+
+// ...and this one after it
+consoleWindow.addEventListener('keydown', function(event) {
+    if (MODIFIER_KEYS.includes(event.key))
+        return;
+
+    const selection = window.getSelection();
+    const isUbuntu = isOn;
+    const shouldClear = isUbuntu ? selection.toString() !== textBeforeKey : !isShortcut(event);
+    if (shouldClear)
+        selection.removeAllRanges();
 });
 
 // Prevent the page from scrolling down when pressing spacebar inside the console window

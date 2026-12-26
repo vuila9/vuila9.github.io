@@ -57,9 +57,7 @@ const translations = {
         "about.whoami3": "After the internship, I returned to complete my university studies at Carleton. Although the job search turned out to be more challenging than I anticipated, I made the decision to regroup and invest in my personal growth. After reassessing my situation, I recognized that my lack of experience was a significant factor. Consequently, I have concentrated on enhancing my professional skills by creating numerous small to medium-sized projects.",
         "about.whoami4": "I traveled to Canada in June 2017 to study abroad. Started in Grade 11 at Glebe CI, Ottawa. I then went to Carleton University for 4.5 years of study. Lived and worked for another 2 years. February 2026, my journey here finally concluded, and I decided it was a good time to go home, in Vietnam.",
         
-        "about.reachEmail": "You can reach out to me at my working email address: ",
-        "about.moreBottom": "More can be found at the <a class=\"cmd-log\" style=\"color: cyan\" href=\"#footer\">bottom</a> of this page ↓",
-        "about.resumeBtn": "Download My Resume!",
+        "about.reachSocials": "You can reach out to me through my socials down <a class=\"cmd-log cmd-highlight\" href=\"#footer\">below</a>.",
 
         // --- Experience: skills cards ---
         "exp.languages": "Languages",
@@ -91,28 +89,6 @@ const translations = {
 
         // --- Experience: collapsible note hint ---
         "exp.clickHint": "Click to read more",
-
-        // --- Experience: freelance — Electrical Cabinet Configurator (MG) ---
-        "exp.mg.role": "Web-Based Electrical Cabinet Configurator",
-        "exp.mg.company": "Freelance Project",
-        "exp.mg.date": "June 2026 - Present",
-        "exp.mg.li1": "Building a full-featured web application that lets users design electrical cabinets by selecting from a catalog of pre-built components, each with detailed specifications and high-resolution imagery",
-        "exp.mg.li2": "Implemented an interactive canvas using Konva where users place, drag, and arrange components in real time with millimeter-accurate, real-world measurements and overlap validation",
-        "exp.mg.li3": "Designed an extensive, searchable device library backed by structured component data, allowing users to filter and compare parts before adding them to a configuration",
-        "exp.mg.li4": "Standardized the entire cabinet-design workflow to auto-generate consistent output documents — assembly diagrams, parts lists, and quotes — for every project",
-        "exp.mg.li5": "Focused on a responsive, intuitive interface so both technical and non-technical users can build valid cabinet layouts without training",
-        "exp.mg.li6": "Tools & Frameworks: React 19 + TypeScript (strict mode), Konva (interactive canvas), Vite, and Cloudflare Workers",
-
-        // --- Experience: freelance — B2B M&E Solutions Website (GP) ---
-        "exp.gp.role": "B2B M&E Solutions Website",
-        "exp.gp.company": "Freelance Project",
-        "exp.gp.date": "June 2026 - Present",
-        "exp.gp.li1": "Designed and built a modern, minimalist corporate website for a B2B mechanical & electrical (M&E) solutions company, with clean typography, generous whitespace, and refined micro-interactions",
-        "exp.gp.li2": "Integrated a headless CMS (Sanity) so non-technical editors can independently create and publish content — projects, news, products, and pages — with zero developer involvement",
-        "exp.gp.li3": "Engineered strong SEO and AIO foundations (canonical tags, structured metadata, semantic markup), passing rigorous performance and accessibility audits with high Lighthouse and PageSpeed Insights scores",
-        "exp.gp.li4": "Implemented an email inquiry handler using Resend so leads submitted through the site are delivered reliably to the client's inbox",
-        "exp.gp.li5": "Delivered a smooth, polished browsing experience that stays consistent across desktop, tablet, and mobile devices",
-        "exp.gp.li6": "Tools & Frameworks: Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Sanity CMS, Cloudflare Workers, Resend (email inquiry handler), and Google Analytics 4",
 
         // --- Experience: education ---
         "exp.edu.heading": "Education",
@@ -200,9 +176,7 @@ const translations = {
         "about.whoami2": "Những nỗ lực chăm chỉ trong thời đại học của tôi đã được đền đáp khi tôi giành được một suất thực tập tại BlackBerry QNX. Trong thời gian ở đó, tôi đã thu được những hiểu biết vô giá về thực tế của môi trường chuyên nghiệp, đặc biệt là trong các vai trò phát triển và kỹ thuật phần mềm. Ngoài ra, tôi còn có cơ hội tham gia vào nhiều khía cạnh xã hội khác nhau, bao gồm các cuộc họp nhóm, thảo luận và đảm nhận trách nhiệm. Kiến thức và kinh nghiệm tôi tích lũy được trong kỳ thực tập này vượt xa những gì học được trên lớp.",
         "about.whoami3": "Sau kỳ thực tập, tôi quay lại hoàn thành việc học đại học tại Carleton. Mặc dù quá trình tìm việc hóa ra khó khăn hơn tôi dự đoán, tôi đã quyết định chấn chỉnh lại và đầu tư vào sự phát triển bản thân. Sau khi đánh giá lại tình hình, tôi nhận ra rằng việc thiếu kinh nghiệm là một yếu tố quan trọng. Do đó, tôi đã tập trung nâng cao kỹ năng chuyên môn bằng cách tạo ra nhiều dự án quy mô từ nhỏ đến trung bình.",
         "about.whoami4": "Tôi đặt chân đến Canada vào tháng 6 năm 2017 để du học, bắt đầu từ lớp 11 tại trường Glebe CI ở Ottawa. Sau đó, tôi theo học tại Đại học Carleton trong 4,5 năm và tiếp tục sinh sống, làm việc tại đây thêm 2 năm nữa. Đến tháng 2 năm 2026, hành trình của tôi tại đây chính thức khép lại, và tôi quyết định đã đến lúc thích hợp để trở về Việt Nam.",
-        "about.reachEmail": "Bạn có thể liên hệ với tôi qua địa chỉ email công việc: ",
-        "about.moreBottom": "Có thể tìm thêm thông tin ở <a class=\"cmd-log\" style=\"color: cyan\" href=\"#footer\">cuối</a> trang web này ↓",
-        "about.resumeBtn": "Tải CV của tôi!",
+        "about.reachSocials": "Bạn có thể liên hệ với tôi qua các trang mạng xã hội ở <a class=\"cmd-log cmd-highlight\" href=\"#footer\">bên dưới</a>.",
 
         // --- Experience: skills cards ---
         "exp.languages": "Ngôn ngữ lập trình",

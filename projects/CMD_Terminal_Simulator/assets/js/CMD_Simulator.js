@@ -1,8 +1,8 @@
 function START_WINDOW_CMD() {
     const CMD_CONSOLE = document.getElementById("cmd-body");
     let USERS = [new User('vuila9'), new User('ptkv'), new User('guest')];   // Initialize some users
-    let DIR = 'C:'                   // Current directory
-    let THE_PROMPT = `${DIR}\\>`     // The first part of every COMMAND line
+    let DIR = 'C:\\Users\\vuila9'                   // Current directory
+    let THE_PROMPT = `${DIR}>`     // The first part of every COMMAND line
     let CURRENT_USER = USERS[0];
     let COMMAND = '';                // To store user input
     let CURSOR_POS = 0;    // track where the cursor is
@@ -21,6 +21,8 @@ function START_WINDOW_CMD() {
 
     // Handle keypresses
     CMD_CONSOLE.addEventListener('keydown', (event) => {
+        if (MODIFIER_KEYS.includes(event.key) || isShortcut(event)) return; // e.g. Ctrl+C to copy
+
         let arrow_keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
         removeCursor();
 

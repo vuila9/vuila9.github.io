@@ -104,6 +104,12 @@ body {
     background: white; /* Background color when selected */
     color: black;
 }
+/* A link that always looks like selected console text (same colours as above). */
+.cmd-highlight {
+    border-bottom: 0;
+    background: white;
+    color: black;
+}
 .cmd-img::selection {
     background: transparent;
 }
@@ -155,8 +161,8 @@ body {
 /* Unlike every other section, About Me's content is short enough to leave the
    next section (Experience) peeking in under it. Clicking "About Me" in the
    nav should land on a section that fills the whole screen: title pinned to
-   the top, the terminal in the middle, and the resume button pinned to the
-   bottom — so Experience stays fully off-screen until the visitor scrolls.
+   the top and the terminal in the middle of the rest — so Experience stays
+   fully off-screen until the visitor scrolls.
    Scoped to #about-me only; every other section keeps its natural height. */
 #about-me {
     min-height: 100vh;
@@ -177,7 +183,7 @@ body {
     display: flex;
     flex-direction: column;
     flex: 1;
-    justify-content: space-between;
+    justify-content: center;
 }
 
 /* Same treatment as the homepage intro text above: on phones the "About Me"
@@ -295,16 +301,6 @@ body {
 }
 
 /* <------------------------EXPERIENCE: collapsible "letter" notes---------------------------> */
-/* Top row holds two notes side by side; align to the top so a collapsed note
-   doesn't stretch to match an expanded neighbour. */
-.exp-triangle-row {
-    align-items: flex-start;
-    gap: 1.5rem;
-}
-.exp-triangle-row > .exp-note {
-    flex: 1 1 0;
-}
-
 /* Each note starts collapsed, showing only its header. */
 .exp-note {
     align-self: flex-start;
@@ -364,21 +360,6 @@ body {
     padding-top: 0.75rem;
 }
 
-/* Stack the two top notes on small screens. */
-@media (max-width: 768px) {
-    .exp-triangle-row {
-        flex-wrap: wrap;
-        /* This row's own 1.5rem `gap` is for the horizontal space between the
-           two side-by-side desktop cards. Once stacked here, gap's row-gap
-           component would double up with the margin-bottom the block above
-           already adds between every stacked column — keep only column-gap. */
-        gap: 0 1.5rem;
-    }
-    .exp-triangle-row > .exp-note {
-        flex: 1 1 100%;
-    }
-}
-
 /* <------------------------EXPERIENCE: plain list on phones---------------------------> */
 /* On phones the sticky-note look (tilted, paper-colored, drop-shadowed cards
    in Comic Sans) reads cluttered at this width. Strip it down to plain text
@@ -420,8 +401,8 @@ body {
     #experience .row:last-of-type .stickyPage:last-child {
         border-bottom: 0;
     }
-    /* The freelance-project/co-op write-ups (.exp-note) are left alone here —
-       they keep the normal collapse/expand behavior (click-to-expand, via the
+    /* The co-op write-up (.exp-note) is left alone here —
+       it keeps the normal collapse/expand behavior (click-to-expand, via the
        .exp-header/.exp-body wiring in about_me_script.js), same as tablet and
        desktop, just without the sticky-note background/shadow/tilt above. */
 }
@@ -505,19 +486,6 @@ body.is-touch .tiles article .image img {
     #header .logo .title {
         white-space: nowrap;
         font-size: clamp(14px, 4.6vw, 20px);
-    }
-}
-
-/* <------------------------RESUME BUTTON: fit on small phones---------------------------> */
-/* The download button overflows very narrow screens because of its wide 0.35em
-   letter-spacing and padding. Tighten both on phones so it stays within the
-   viewport (no horizontal scroll). */
-@media (max-width: 480px) {
-    #about-me .button {
-        letter-spacing: 0.1em;
-        padding-left: 1.25em;
-        padding-right: 1.25em;
-        max-width: 100%;
     }
 }
 

@@ -17,6 +17,7 @@ function START_UBUNTU_TERMINAL() {
     let HISTORY_COMMAND = [];
 
     let TAB_LIST_READY = false; // Tab could not complete any further, so pressing it again lists the options
+    let LITERAL_NEXT = false;   // Ctrl+V was pressed: the next key is typed as is, Ctrl shortcuts included
     let PASSWORD_IN_PROGRESS = false;
     let SELF_DESTRUCT = false;
     let SU_TARGET = '';
@@ -28,10 +29,17 @@ function START_UBUNTU_TERMINAL() {
     TERMINAL_CONSOLE.focus();
 
     TERMINAL_CONSOLE.addEventListener('keydown', (event) => {
+        if (MODIFIER_KEYS.includes(event.key)) return;
+        if (event.key !== 'Tab')
+            TAB_LIST_READY = false;
+        if (isShortcut(event)) {
+            shortcutHandler(event);
+            return;
+        }
+        LITERAL_NEXT = false;
+
         let arrow_keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
         removeCursor();
-        if (event.key !== 'Tab' && !['Shift', 'Control', 'Alt', 'Meta'].includes(event.key))
-            TAB_LIST_READY = false;
 
         if (event.key === 'Enter') { // Extract the user input
             event.preventDefault(); // Prevent default "Enter" behavior
@@ -184,16 +192,73 @@ function START_UBUNTU_TERMINAL() {
         }
 
         if (!arrow_keys.includes(event.key) ) { // Update the current input line
-            const inputLine = TERMINAL_CONSOLE.querySelectorAll("span");
-            if (!PASSWORD_IN_PROGRESS)
-                inputLine[inputLine.length - 1].innerText = `${COMMAND}`;
-            if (CURSOR_POS == COMMAND.length) 
-                appendCursor();
-            else 
-                appendCursor('middle');
+            redrawInputLine();
         }
         TERMINAL_CONSOLE.scrollTop = TERMINAL_CONSOLE.scrollHeight; // scroll all the way down if any key is pressed
     });
+
+    // Ctrl shortcuts, doing what bash does at its prompt. Any other one is left to the browser.
+    function shortcutHandler(event) {
+        if (!event.ctrlKey || event.shiftKey) return; // Cmd on a Mac, or Ctrl+Shift+C and the like
+        const key = event.key.toLowerCase();
+
+        if (LITERAL_NEXT) { // Ctrl+V came first, so this one is typed: ^V, ^C, ^A...
+            LITERAL_NEXT = false;
+            event.preventDefault();
+            if (PASSWORD_IN_PROGRESS) return;
+            const typed = `^${key.toUpperCase()}`;
+            removeCursor();
+            COMMAND = COMMAND.slice(0, CURSOR_POS) + typed + COMMAND.slice(CURSOR_POS);
+            CURSOR_POS += typed.length;
+            redrawInputLine();
+        }
+        else if (key === 'c') {
+            if (!window.getSelection().isCollapsed) return; // text is selected: let the browser copy it
+            event.preventDefault();
+            cancelInput();
+        }
+        else if (key === 'v') {
+            event.preventDefault();
+            LITERAL_NEXT = true;
+        }
+        else if (key === 'z') { // would pause a running program, but nothing runs at the prompt
+            event.preventDefault();
+        }
+        else if (key === 'a') { // start of the line, same as Home
+            event.preventDefault();
+            if (PASSWORD_IN_PROGRESS) return;
+            removeCursor();
+            CURSOR_POS = 0;
+            redrawInputLine();
+        }
+        else return;
+        TERMINAL_CONSOLE.scrollTop = TERMINAL_CONSOLE.scrollHeight;
+    }
+
+    // Ctrl+C: drop what was typed (or the password being asked for) and start a new prompt
+    function cancelInput() {
+        removeCursor();
+        // a password prompt shows nothing that is typed, not even the ^C
+        TERMINAL_CONSOLE.innerHTML += PASSWORD_IN_PROGRESS ? '<br>' : '<span>^C</span><br>';
+        PASSWORD_IN_PROGRESS = false;
+        SELF_DESTRUCT = false;
+        COMMAND = '';
+        CURSOR_POS = 0;
+        HISTORY_POS = HISTORY_COMMAND.length;
+        addThePrompt();
+        appendCursor();
+    }
+
+    // Shows COMMAND and the cursor again after either has changed
+    function redrawInputLine() {
+        const inputLine = TERMINAL_CONSOLE.querySelectorAll("span");
+        if (!PASSWORD_IN_PROGRESS)
+            inputLine[inputLine.length - 1].innerText = `${COMMAND}`;
+        if (CURSOR_POS == COMMAND.length)
+            appendCursor();
+        else
+            appendCursor('middle');
+    }
 
     function appendCursor(pos='last') {
         const terminal_cursor = document.createElement('span');
