@@ -44,7 +44,6 @@ const translations = {
         "nav.projects": "Projects",
         "nav.about": "About Me",
         "nav.experience": "Experience",
-        "nav.contact": "Contact",
         "nav.stat": "Stat",
 
         // --- Section headings ---
@@ -59,7 +58,7 @@ const translations = {
         "about.whoami4": "I traveled to Canada in June 2017 to study abroad. Started in Grade 11 at Glebe CI, Ottawa. I then went to Carleton University for 4.5 years of study. Lived and worked for another 2 years. February 2026, my journey here finally concluded, and I decided it was a good time to go home, in Vietnam.",
         
         "about.reachEmail": "You can reach out to me at my working email address: ",
-        "about.moreBottom": "More can be found at the <a class=\"cmd-log\" style=\"color: cyan\" href=\"#footer\">bottom</a> of this website ↓",
+        "about.moreBottom": "More can be found at the <a class=\"cmd-log\" style=\"color: cyan\" href=\"#footer\">bottom</a> of this page ↓",
         "about.resumeBtn": "Download My Resume!",
 
         // --- Experience: skills cards ---
@@ -130,9 +129,7 @@ const translations = {
         "exp.personal.li2": "Computer software troubleshooting",
         "exp.personal.li3": "Fluent in English, Vietnamese",
 
-        // --- Footer / contact ---
-        "footer.contact": "Contact",
-        "footer.location": "&nbsp;&nbsp;&nbsp;&nbsp;Ho Chi Minh, Vietnam",
+        // --- Footer ---
         "footer.aboutSite": "About Site",
         "footer.aboutSiteText": "This is my personal portfolio, built using a free template from ",
         "footer.connect": "Connect",
@@ -191,7 +188,6 @@ const translations = {
         "nav.projects": "Dự án",
         "nav.about": "Về tôi",
         "nav.experience": "Kinh nghiệm",
-        "nav.contact": "Liên hệ",
         "nav.stat": "Thống kê",
 
         // --- Section headings ---
@@ -251,9 +247,7 @@ const translations = {
         "exp.personal.li2": "Xử lý sự cố phần mềm máy tính",
         "exp.personal.li3": "Thông thạo tiếng Anh, tiếng Việt",
 
-        // --- Footer / contact ---
-        "footer.contact": "Liên hệ",
-        "footer.location": "&nbsp;&nbsp;&nbsp;&nbsp;Thành phố Hồ Chí Minh, Việt Nam",
+        // --- Footer ---
         "footer.aboutSite": "Về trang web",
         "footer.aboutSiteText": "Đây là portfolio cá nhân của tôi, được xây dựng bằng một template miễn phí từ ",
         "footer.connect": "Kết nối",

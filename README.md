@@ -85,7 +85,8 @@ I wrote every project up to and including Stream Simulator by hand, with no AI a
 
 ```
 vuila9.github.io/
-├── /                                   Home: projects, about me, experience, contact
+├── /                                   Home: intro and projects
+├── about-me/                           About me, experience
 ├── stat/                               Live GA4 analytics dashboard for this site
 └── projects/
     ├── Talk2Me/Talk2Me.html
@@ -115,6 +116,7 @@ vuila9.github.io/
 
 **Where things live in the repo**
 - `index.html`: the main portfolio page
+- `about-me/index.html`: the About page (background, experience)
 - `projects/`: one self-contained folder per project, each with its own page, icon and `assets/` (CSS, JS, images)
 - `assets/`: shared site files: `css/`, `sass/`, `js/` (including the tile renderer and translations), `img/`, `webfonts/` and `attachment/` (resume)
 

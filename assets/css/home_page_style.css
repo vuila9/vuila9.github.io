@@ -20,12 +20,48 @@ body {
 
 #footer { /* Override the #footer in main.css */
     background-color: rgb(146, 94, 103);
-    padding: 0em 0 1em 0 ;
+    padding: 2.5em 0 1em 0;
     color: rgba(255, 255, 255, 0.541);
     display: flex;
-    .bigger-p{
-        color: rgba(255, 255, 255, 0.541);
-    };
+}
+#footer h2 {
+    margin-bottom: 0.25em;
+    font-size: 2em;
+    letter-spacing: 0;
+    text-transform: none;
+}
+#footer p {
+    font-size: 1.15em;
+}
+#footer .template-link {
+    color: rgba(47, 0, 255, 0.479);
+}
+/* Social links: just the icon, without the template's button frame. The box keeps
+   its height so it stays easy to tap. */
+#footer .icon.style2 {
+    width: auto;
+    border: 0;
+}
+#footer .icon.style2:before {
+    font-size: 2em;
+}
+#footer .icon.style2:active {
+    background-color: transparent;
+}
+#footer > .inner .copyright {
+    margin-top: 2em;
+    font-size: 0.95em;
+    text-align: center;
+    color: inherit;
+}
+/* The template flips the two columns on phones; keep About Site first. */
+@media screen and (max-width: 736px) {
+    #footer > .inner section:nth-child(1) {
+        margin: 0 0 2em 0;
+    }
+    #footer > .inner section:nth-child(2) {
+        order: 0;
+    }
 }
 
 .bigger-p {
@@ -98,6 +134,21 @@ body {
     display: block; /* Block display to occupy full width */
     box-sizing: border-box; /* Include border in the total width calculation */
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3); /* Light shadow */
+}
+
+/* <------------------------ABOUT PAGE: compact header---------------------------> */
+/* No intro text there, so the logo sits level with the Menu button and About Me
+   starts right below it. */
+.about-page #header {
+    padding-top: 2em;
+}
+.about-page #header .logo {
+    margin-bottom: 0;
+}
+@media screen and (max-width: 736px) {
+    .about-page #header {
+        padding-top: 1em;
+    }
 }
 
 /* <------------------------ABOUT ME: fill exactly one viewport---------------------------> */
@@ -300,7 +351,7 @@ body {
 }
 
 /* Body animates open via max-height; the exact open height is set in JS
-   (homepage_script.js) from the content's scrollHeight for a pixel-perfect slide. */
+   (about_me_script.js) from the content's scrollHeight for a pixel-perfect slide. */
 .exp-body {
     max-height: 0;
     overflow: hidden;
@@ -371,7 +422,7 @@ body {
     }
     /* The freelance-project/co-op write-ups (.exp-note) are left alone here —
        they keep the normal collapse/expand behavior (click-to-expand, via the
-       .exp-header/.exp-body wiring in homepage_script.js), same as tablet and
+       .exp-header/.exp-body wiring in about_me_script.js), same as tablet and
        desktop, just without the sticky-note background/shadow/tilt above. */
 }
 
