@@ -33,7 +33,7 @@ body {
 #footer p {
     font-size: 1.15em;
 }
-/* Connect and About Site: two equal columns side by side in the middle of the page,
+/* My socials and About Site: two equal columns side by side in the middle of the page,
    narrow enough to wrap the About Site text onto two even lines */
 #footer > .inner {
     justify-content: center;
@@ -44,19 +44,26 @@ body {
     text-align: center;
 }
 #footer section p {
+    margin-bottom: 0;
     text-wrap: balance;
 }
 #footer .template-link {
     color: rgba(47, 0, 255, 0.479);
 }
+/* Two centred rows: the first 2 icons on top, the other 3 below. Every icon takes two of
+   the six columns, and the top row starts one column in. */
 #footer .icons {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(6, 1.6em);
     justify-content: center;
-    gap: 1em;
     margin: 0;
 }
 #footer .icons li {
+    grid-column: span 2;
     padding: 0;
+}
+#footer .icons li:first-child {
+    grid-column: 2 / span 2;
 }
 /* Social links: just the icon, without the template's button frame. The box keeps
    its height so it stays easy to tap. */
@@ -76,7 +83,7 @@ body {
     text-align: center;
     color: inherit;
 }
-/* On phones they are stacked. The template flips their order there; keep Connect first. */
+/* On phones they are stacked. The template flips their order there; keep My socials first. */
 @media screen and (max-width: 736px) {
     #footer > .inner section:nth-child(n) {
         order: 0;
