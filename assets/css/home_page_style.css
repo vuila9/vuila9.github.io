@@ -545,6 +545,17 @@ body.is-touch .tiles article .image img {
     }
 }
 
+/* <------------------------HEADER SPACING: logo, welcome line, intro text---------------------------> */
+/* Tighter than the template's gaps, so the three read as one block. Phones keep their own spacing. */
+@media screen and (min-width: 737px) {
+    #header .logo {
+        margin-bottom: 1em;
+    }
+    #header h1 {
+        margin-bottom: 0.4em;
+    }
+}
+
 /* <------------------------TILE CORNER BADGE ("New update")---------------------------> */
 /* Small pill pinned to a tile's top-right corner. Added per tile via
    `badge` in homepage_script.js (plus the static copy in index.html). */
@@ -682,5 +693,28 @@ body.is-touch .tiles article .image img {
     }
     .christmas #header .logo .symbol {
         margin: 0 0.65em 0 0;
+    }
+}
+
+/* Garland in the top left corner during the season: homepage only (the About page shares
+   this file), and only with a mouse or trackpad, the same "desktop" test as snowfall.js.
+   An overlay like the snow and the tree: it stays in the corner of the screen while the
+   page scrolls under it, and clicks go through it. Pushed slightly past the screen's
+   edges so it looks attached to the corner instead of floating near it.
+   snowfall.js reads its box from here and draws the blinking bulbs on it. */
+@media screen and (min-width: 737px) and (hover: hover) and (pointer: fine) {
+    .christmas body:not(.about-page)::before {
+        --garland-width: clamp(150px, calc((100vw - 1055px) * 1.8), 340px); /* follows the free space beside the text */
+        --garland-tuck: calc(var(--garland-width) * -0.06);
+        content: "";
+        position: fixed;
+        top: var(--garland-tuck);
+        left: var(--garland-tuck);
+        z-index: 9998; /* above the page, just behind the snow */
+        width: var(--garland-width);
+        aspect-ratio: 10 / 9;
+        background: url("../img/theme/Christmas/topleft_garland.webp") top left / contain no-repeat;
+        filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.2));
+        pointer-events: none;
     }
 }

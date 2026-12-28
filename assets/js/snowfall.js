@@ -136,6 +136,19 @@
         [0.36, 0.76], [0.48, 0.77], [0.85, 0.80], [0.60, 0.80], [0.19, 0.81], [0.71, 0.83]
     ];
 
+    // The same bulbs on the garland in the homepage's top left corner. The garland itself is
+    // plain CSS (home_page_style.css), so its size and place are read from there. The spots
+    // follow its branch from the bottom end, round the corner, to the right end.
+    const GARLAND_LIGHT_SIZE = 0.052;              // share of the garland's width, glow included...
+    const GARLAND_LIGHT_MIN = 10;                  // ...but at least this many px
+    const GARLAND_LIGHT_SPOTS = [
+        [0.09, 0.95], [0.09, 0.90], [0.12, 0.84], [0.11, 0.78], [0.14, 0.72], [0.12, 0.65],
+        [0.17, 0.57], [0.15, 0.52], [0.19, 0.47], [0.15, 0.40], [0.14, 0.34], [0.09, 0.22],
+        [0.23, 0.12], [0.28, 0.15], [0.33, 0.20], [0.39, 0.22], [0.44, 0.25], [0.55, 0.25],
+        [0.58, 0.29], [0.64, 0.23], [0.69, 0.21], [0.74, 0.17], [0.78, 0.14], [0.84, 0.10],
+        [0.90, 0.09]
+    ];
+
     // Fireworks: a rocket climbs from a random spot along the bottom and bursts at a random
     // height. Strong colours only, because pale ones vanish on the light page.
     // On desktop they keep to the empty sides next to the page's content; phones have no
@@ -381,13 +394,16 @@
         };
         const lightSprites = LIGHT_COLORS.map(color =>
             createSprite((spriteCtx, radius) => drawLight(spriteCtx, radius, color)));
-        const treeLights = LIGHT_SPOTS.map(([across, down], index) => ({
+        const createLights = spots => spots.map(([across, down], index) => ({
             across,
             down,
             sprite: lightSprites[index % lightSprites.length],
             blinkSpeed: Math.PI * 2 / random(LIGHT_BLINK.min, LIGHT_BLINK.max),
             blinkPhase: random(0, Math.PI * 2)
         }));
+        const treeLights = createLights(LIGHT_SPOTS);
+        const garlandLights = createLights(GARLAND_LIGHT_SPOTS);
+        let garlandBox = null;             // where the garland is, null on pages and screens without it
         const presentSprites = PRESENT_COLORS.map(colors =>
             createSprite((spriteCtx, radius) => drawPresent(spriteCtx, radius, colors)));
         const puffSprite = createSprite(drawPuff);
@@ -436,6 +452,7 @@
             });
             width = newWidth;
             height = newHeight;
+            garlandBox = measureGarland();
 
             const wanted = Math.round(width * height / AREA_PER_FLAKE);
             const count = Math.min(MAX_FLAKES, Math.max(MIN_FLAKES, wanted));
@@ -901,6 +918,29 @@
             ctx.restore();
         }
 
+        // The garland is the ::before of <body>; pages and screens without it do not have that image.
+        function measureGarland() {
+            const style = window.getComputedStyle(document.body, "::before");
+            if (!style.backgroundImage.includes("garland")) return null;
+            return {
+                left: parseFloat(style.left),
+                top: parseFloat(style.top),
+                width: parseFloat(style.width),
+                height: parseFloat(style.height)
+            };
+        }
+
+        function drawGarlandLights(seconds, isCalm) {
+            if (!garlandBox) return;
+            const size = Math.max(GARLAND_LIGHT_MIN, garlandBox.width * GARLAND_LIGHT_SIZE);
+            garlandLights.forEach(light => {
+                drawSprite(light.sprite,
+                    garlandBox.left + light.across * garlandBox.width,
+                    garlandBox.top + light.down * garlandBox.height,
+                    size, 0, getLightBrightness(light, seconds, isCalm));
+            });
+        }
+
         // Browsers pause requestAnimationFrame in hidden tabs, so no snow is
         // computed while nobody is looking.
         function animate(time) {
@@ -915,6 +955,7 @@
             // Flashes and bursts are what reduced motion is there to prevent, so these do follow it.
             if (showFireworks && !isCalm) updateFireworks(elapsed);     // furthest back
             drawTree(elapsed, time / 1000, isCalm);     // first, so the snow and the presents land in front of it
+            drawGarlandLights(time / 1000, isCalm);
             for (let i = 0; i < visibleCount; i++) {
                 const flake = flakes[i];
                 flake.y += flake.speed * speedFactor * elapsed;
