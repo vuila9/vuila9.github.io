@@ -9,24 +9,23 @@
 // Santa only flies on pages whose script tag names his image (the homepage):
 //   <script src="assets/js/snowfall.js" data-santa="assets/img/theme/Christmas/santacart.png">
 // A data-tree image works the same way: a small tree in the bottom right corner (desktop only).
-// data-fireworks (no value) adds fireworks around New Year.
 //
 // It also dresses up the page: during the season, any element with data-christmas-src,
 // data-christmas-alt or data-christmas-text gets that value in place of its normal
-// src, alt or text (the homepage's logo and title use this). Around New Year,
-// data-newyear-src, -alt and -text go on top of that in the same way. A picture with a
-// year drawn in it also needs data-newyear-only="2027": in any other year it is skipped
-// and the Christmas one stays.
+// src, alt or text (the homepage's logo and title use this).
+//
+// The New Year theme that follows right after it is a separate script: new_year.js.
 // ---------------------------------------------------------------------------
 (function () {
-    // The whole Christmas theme (snow, Santa, wreath and greeting) turns itself on for
-    // these dates every year, both days included. Outside them the site is back to normal,
-    // so nothing has to be removed or re-added. Dates use the visitor's clock; month is 1-12.
+    // The whole Christmas theme (snow, Santa, tree, garland, wreath and greeting) turns itself
+    // on for these dates every year, both days included. Outside them the site is back to
+    // normal, so nothing has to be removed or re-added. Dates use the visitor's clock; month
+    // is 1-12. December 31 belongs to the New Year theme (new_year.js), so the two never overlap.
     const SEASON_START = { month: 12, day: 1 };
-    const SEASON_END = { month: 1, day: 3 };
-    // The fireworks and the New Year logo and greeting. Keep these dates inside the season above.
-    const NEW_YEAR_START = { month: 12, day: 31 };
-    const NEW_YEAR_END = { month: 1, day: 3 };
+    const SEASON_END = { month: 12, day: 30 };
+    // new_year.js can be previewed on a local server with ?newyear; this theme then stays off.
+    const IS_NEW_YEAR_PREVIEW = ["localhost", "127.0.0.1"].includes(window.location.hostname)
+        && new URLSearchParams(window.location.search).has("newyear");
 
     const AREA_PER_FLAKE = 13000;      // one flake per this many px² of screen
     const MIN_FLAKES = 28;
@@ -113,7 +112,14 @@
     const EGG_TIME = 5;                            // seconds
     const BUBBLE_FROM = 5;                         // the tree's "Tap me" bubble shows from this many landed presents
     const EGG_FOUND_KEY = "christmas_egg_found";   // localStorage: set by the first blast, retires the bubble
-    const BUBBLE_GAP = 16;                         // px between the bubble and the top of the tree
+    const BUBBLE_GAP = 16;                         // px between a bubble and the top of the tree
+
+    // Now and then the tree also announces the New Year theme (new_year.js), in a bubble that
+    // takes the place of "Tap me" for as long as it is up.
+    const TEASER_TEXT = "Check back during\nNew Year Eve\nfor a surprise";    // \n = new line; the bubble fits the longest one
+    const TEASER_FIRST_WAIT = { min: 6, max: 20 }; // seconds after the page loads
+    const TEASER_WAIT = { min: 20, max: 60 };      // seconds between two
+    const TEASER_STAY = 10;                        // seconds
     const BLAST_SPREAD_TIME = 0.9;                 // seconds for the blast to cross the whole screen
     const PUFF_TIME = 0.35;                        // seconds the glow of one pop lasts
     const CONFETTI_PER_PRESENT = 16;
@@ -149,37 +155,6 @@
         [0.90, 0.09]
     ];
 
-    // Fireworks: a rocket climbs from a random spot along the bottom and bursts at a random
-    // height. Strong colours only, because pale ones vanish on the light page.
-    // On desktop they keep to the empty sides next to the page's content; phones have no
-    // such space, so there they use the full width.
-    const HAS_FIREWORKS = document.currentScript?.dataset.fireworks !== undefined;
-    const ROCKET_WAIT = { min: 1.5, max: 4.5 };    // seconds between two launches
-    const ROCKET_SPEED = { min: 420, max: 600 };   // px per second on average; it slows down near the top
-    const ROCKET_DRIFT = 60;                       // px it can lean to either side on the way up
-    const BURST_HEIGHT = { min: 0.4, max: 0.9 };   // how high up the screen it bursts (0 = bottom, 1 = top)
-    const BURST_RADIUS = { min: 0.14, max: 0.25 };  // share of the screen's shorter side...
-    const BURST_RADIUS_MIN = 80;                   // ...but at least this many px
-    const SIDE_CONTENT = "#header .inner";         // the element whose edges mark where the sides end
-    const SIDE_MIN = 0.12;                         // narrowest side, as a share of the screen's width
-    const SIDE_BURST = 0.34;                       // biggest burst radius, as a share of the side; under 0.5
-                                                   // leaves room for the rockets to spread out
-    const BURST_SPARKS = { min: 70, max: 110 };
-    const SPARK_LIFE = { min: 0.9, max: 1.6 };     // seconds
-    const SPARK_DRAG = 2.6;                        // higher = sparks stop sooner
-    const SPARK_GRAVITY = 70;                      // px per second, per second
-    const SPARK_STREAK = 0.11;                     // seconds of flight drawn as a line behind each spark
-    const EMBER_EVERY = 0.025;                     // seconds between the embers a rocket leaves behind
-    const EMBER_COLOR = "#ff9d2e";
-    const FIREWORK_COLORS = [                      // [most sparks, the rest]
-        ["#e8262d", "#ffb300"],
-        ["#12a150", "#e8262d"],
-        ["#1f6fe5", "#19b5d8"],
-        ["#9b35d9", "#ff4fa0"],
-        ["#ff8a00", "#e8262d"],
-        ["#ec2f8c", "#1f6fe5"]
-    ];
-
     // Browsers can block localStorage; the bubble then only stays away until the next page load.
     function wasEggFound() {
         try {
@@ -199,11 +174,10 @@
 
     const random = (min, max) => min + Math.random() * (max - min);
 
-    // For periods that wrap around New Year: after the start OR before the end.
-    function isBetween(date, start, end) {
+    function isSeason(date) {
         const toNumber = ({ month, day }) => month * 100 + day;
         const today = toNumber({ month: date.getMonth() + 1, day: date.getDate() });
-        return today >= toNumber(start) || today <= toNumber(end);
+        return today >= toNumber(SEASON_START) && today <= toNumber(SEASON_END);
     }
 
     function createSprite(draw) {
@@ -371,11 +345,10 @@
         let landedPresents = [];           // resting on the bottom of the screen
         let puffs = [];
         let confetti = [];
-        let rockets = [];
-        let sparks = [];
-        const showFireworks = HAS_FIREWORKS && isBetween(new Date(), NEW_YEAR_START, NEW_YEAR_END);
-        let nextRocketIn = random(ROCKET_WAIT.min, ROCKET_WAIT.max);
-        let treeBubble = null;             // the "Tap me" bubble, once the tree is there
+        let tapBubble = null;              // the "Tap me" bubble, once the tree is there
+        let teaserBubble = null;           // the New Year one
+        let isTeaserUp = false;
+        let teaserSwitchIn = random(TEASER_FIRST_WAIT.min, TEASER_FIRST_WAIT.max);     // seconds until it shows or hides
         let eggFound = wasEggFound();
         let treeClicks = [];               // times of the latest tree clicks, for the Easter egg
 
@@ -385,7 +358,7 @@
         const treeImage = new Image();
         treeImage.addEventListener("load", () => {
             addTreeClickArea();
-            addTreeBubble();
+            addTreeBubbles();
         });
         if (TREE_IMAGE && desktop.matches) treeImage.src = TREE_IMAGE;
         const treeSprings = {
@@ -660,7 +633,7 @@
         function updatePresents(elapsed, seconds) {
             updateLandedPresents(elapsed);
             updateExplosions(elapsed);
-            updateTreeBubble();
+            updateTreeBubbles(elapsed);
             presents = presents.filter(present => {
                 present.y += present.speed * elapsed;
                 if (desktop.matches && present.y >= height - present.size * PRESENT_BASE) {
@@ -717,134 +690,6 @@
             return LIGHT_DIMMEST + (1 - LIGHT_DIMMEST) * eased;
         }
 
-        // Width of the empty space on each side of the content. A narrow window has hardly
-        // any, so the fireworks then hug the edges of the screen instead.
-        function getSideWidth() {
-            const content = document.querySelector(SIDE_CONTENT);
-            const space = content
-                ? content.getBoundingClientRect().left + parseFloat(getComputedStyle(content).paddingLeft)
-                : 0;
-            return Math.max(space, width * SIDE_MIN);
-        }
-
-        // Where a rocket may fly: [left, right] for its path, and how big its burst may get.
-        function getRocketZone() {
-            const share = random(BURST_RADIUS.min, BURST_RADIUS.max);
-            const radius = Math.max(BURST_RADIUS_MIN, Math.min(width, height) * share);
-            if (!desktop.matches) return { left: width * 0.08, right: width * 0.92, radius };
-
-            const side = getSideWidth();
-            const fitting = Math.min(radius, side * SIDE_BURST);    // the whole burst stays beside the content
-            const isLeft = Math.random() < 0.5;
-            return isLeft
-                ? { left: fitting, right: side - fitting, radius: fitting }
-                : { left: width - side + fitting, right: width - fitting, radius: fitting };
-        }
-
-        function launchRocket() {
-            const { left, right, radius } = getRocketZone();
-            const startX = random(left, right);
-            const endX = startX + random(-ROCKET_DRIFT, ROCKET_DRIFT);
-            const burstY = height * (1 - random(BURST_HEIGHT.min, BURST_HEIGHT.max));
-            rockets.push({
-                startX,
-                endX: Math.max(left, Math.min(right, endX)),
-                burstY,
-                radius,
-                x: startX,
-                y: height,
-                climbed: 0,                         // 0-1
-                duration: (height - burstY) / random(ROCKET_SPEED.min, ROCKET_SPEED.max),
-                nextEmberIn: 0,
-                colors: FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)]
-            });
-        }
-
-        function addEmber(rocket) {
-            sparks.push({
-                x: rocket.x,
-                y: rocket.y,
-                speedX: random(-15, 15),
-                speedY: random(20, 60),
-                size: random(1.2, 2.2),
-                color: EMBER_COLOR,
-                age: 0,
-                life: random(0.25, 0.5)
-            });
-        }
-
-        function burstRocket({ x, y, radius, colors }) {
-            const count = Math.round(random(BURST_SPARKS.min, BURST_SPARKS.max));
-            for (let i = 0; i < count; i++) {
-                const direction = (i + Math.random()) / count * Math.PI * 2;
-                // Most sparks fly to the rim and some stay behind, so the ball looks filled.
-                const reach = radius * (i % 3 ? random(0.65, 1) : random(0.15, 0.6));
-                sparks.push({
-                    x,
-                    y,
-                    speedX: Math.cos(direction) * reach * SPARK_DRAG,
-                    speedY: Math.sin(direction) * reach * SPARK_DRAG,
-                    size: random(2, 3.4),
-                    color: colors[i % 3 ? 0 : 1],
-                    age: 0,
-                    life: random(SPARK_LIFE.min, SPARK_LIFE.max)
-                });
-            }
-        }
-
-        function updateRockets(elapsed) {
-            nextRocketIn -= elapsed;
-            if (nextRocketIn <= 0) {
-                nextRocketIn = random(ROCKET_WAIT.min, ROCKET_WAIT.max);
-                launchRocket();
-            }
-            rockets = rockets.filter(rocket => {
-                rocket.climbed = Math.min(1, rocket.climbed + elapsed / rocket.duration);
-                const eased = 1 - (1 - rocket.climbed) ** 2;            // fast start, slow near the top
-                rocket.x = rocket.startX + (rocket.endX - rocket.startX) * eased;
-                rocket.y = height + (rocket.burstY - height) * eased;
-                if (rocket.climbed === 1) {
-                    burstRocket(rocket);
-                    return false;
-                }
-                rocket.nextEmberIn -= elapsed;
-                if (rocket.nextEmberIn <= 0) {
-                    rocket.nextEmberIn = EMBER_EVERY;
-                    addEmber(rocket);
-                }
-                return true;
-            });
-        }
-
-        function drawStreak(x, y, speedX, speedY, size, color, alpha) {
-            ctx.globalAlpha = alpha;
-            ctx.strokeStyle = color;
-            ctx.lineWidth = size;
-            ctx.beginPath();
-            ctx.moveTo(x - speedX * SPARK_STREAK, y - speedY * SPARK_STREAK);
-            ctx.lineTo(x, y);
-            ctx.stroke();
-        }
-
-        function updateFireworks(elapsed) {
-            updateRockets(elapsed);
-            const slowDown = Math.exp(-SPARK_DRAG * elapsed);
-            sparks = sparks.filter(spark => (spark.age += elapsed) < spark.life);
-
-            ctx.save();
-            ctx.lineCap = "round";
-            rockets.forEach(rocket => drawStreak(rocket.x, rocket.y, 0, -130, 4, rocket.colors[0], 1));
-            sparks.forEach(spark => {
-                spark.speedX *= slowDown;
-                spark.speedY = spark.speedY * slowDown + SPARK_GRAVITY * elapsed;
-                spark.x += spark.speedX * elapsed;
-                spark.y += spark.speedY * elapsed;
-                const alpha = Math.min(1, (1 - spark.age / spark.life) * 2);    // fades in its second half
-                drawStreak(spark.x, spark.y, spark.speedX, spark.speedY, spark.size, spark.color, alpha);
-            });
-            ctx.restore();
-        }
-
         function getTreeWidth() {
             return TREE_HEIGHT * treeImage.naturalWidth / treeImage.naturalHeight;
         }
@@ -867,22 +712,42 @@
             countTreeClick();
         }
 
-        // A hint for the Easter egg, shown until this visitor sets it off for the first time.
-        // Tapping the bubble counts as tapping the tree.
-        function addTreeBubble() {
-            treeBubble = document.createElement("div");
-            treeBubble.id = "christmas-tree-bubble";
-            treeBubble.setAttribute("aria-hidden", "true");
-            treeBubble.textContent = "Tap me";
-            treeBubble.style.right = `${TREE_MARGIN + getTreeWidth() / 2}px`;       // centred by the CSS
-            treeBubble.style.bottom = `${TREE_HEIGHT + BUBBLE_GAP}px`;
-            treeBubble.addEventListener("click", tapTree);
-            document.body.appendChild(treeBubble);
+        // A speech bubble whose tail points at the middle of the tree. It looks and moves the way
+        // home_page_style.css says; --tail is how far the tail is from the bubble's right edge.
+        function createTreeBubble(text, className) {
+            const bubble = document.createElement("div");
+            bubble.className = `christmas-tree-bubble ${className}`;
+            bubble.setAttribute("aria-hidden", "true");
+            bubble.textContent = text;
+            bubble.style.bottom = `${TREE_HEIGHT + BUBBLE_GAP}px`;
+            document.body.appendChild(bubble);
+            return bubble;
         }
 
-        function updateTreeBubble() {
-            if (!treeBubble) return;
-            treeBubble.classList.toggle("is-visible", !eggFound && landedPresents.length >= BUBBLE_FROM);
+        function addTreeBubbles() {
+            const treeCentre = TREE_MARGIN + getTreeWidth() / 2;    // px from the right edge of the screen
+
+            // A hint for the Easter egg, shown until this visitor sets it off for the first time.
+            // Tapping it counts as tapping the tree.
+            tapBubble = createTreeBubble("Tap me", "is-tap");
+            tapBubble.style.right = `${treeCentre}px`;              // centred by the CSS
+            tapBubble.addEventListener("click", tapTree);
+
+            // Too wide to be centred that close to the edge, so it extends to the left instead.
+            teaserBubble = createTreeBubble(TEASER_TEXT, "is-teaser");
+            teaserBubble.style.right = `${TREE_MARGIN}px`;
+            teaserBubble.style.setProperty("--tail", `${treeCentre - TREE_MARGIN}px`);
+        }
+
+        function updateTreeBubbles(elapsed) {
+            if (!tapBubble) return;
+            teaserSwitchIn -= elapsed;
+            if (teaserSwitchIn <= 0) {
+                isTeaserUp = !isTeaserUp;
+                teaserSwitchIn = isTeaserUp ? TEASER_STAY : random(TEASER_WAIT.min, TEASER_WAIT.max);
+            }
+            teaserBubble.classList.toggle("is-visible", isTeaserUp);
+            tapBubble.classList.toggle("is-visible", !isTeaserUp && !eggFound && landedPresents.length >= BUBBLE_FROM);
         }
 
         function updateTreeSprings(elapsed) {
@@ -952,8 +817,6 @@
             const visibleCount = isCalm ? Math.ceil(flakes.length / 2) : flakes.length;
 
             ctx.clearRect(0, 0, width, height);
-            // Flashes and bursts are what reduced motion is there to prevent, so these do follow it.
-            if (showFireworks && !isCalm) updateFireworks(elapsed);     // furthest back
             drawTree(elapsed, time / 1000, isCalm);     // first, so the snow and the presents land in front of it
             drawGarlandLights(time / 1000, isCalm);
             for (let i = 0; i < visibleCount; i++) {
@@ -983,30 +846,19 @@
         window.requestAnimationFrame(animate);
     }
 
-    function swapIn(theme, canUse = () => true) {
+    function dressUpPage() {
+        document.documentElement.classList.add("christmas");    // for seasonal CSS
         ["src", "alt", "text"].forEach(name => {
-            document.querySelectorAll(`[data-${theme}-${name}]`).forEach(element => {
-                if (!canUse(element)) return;
-                const value = element.getAttribute(`data-${theme}-${name}`);
+            document.querySelectorAll(`[data-christmas-${name}]`).forEach(element => {
+                const value = element.getAttribute(`data-christmas-${name}`);
                 if (name === "text") element.textContent = value;
                 else element.setAttribute(name, value);
             });
         });
     }
 
-    function dressUpPage(today) {
-        document.documentElement.classList.add("christmas");    // for seasonal CSS
-        swapIn("christmas");
-        if (!isBetween(today, NEW_YEAR_START, NEW_YEAR_END)) return;
-
-        const isDecember = today.getMonth() === 11;
-        const newYear = String(today.getFullYear() + (isDecember ? 1 : 0));
-        swapIn("newyear", ({ dataset }) => !dataset.newyearOnly || dataset.newyearOnly === newYear);
-    }
-
-    const today = new Date();
-    if (isBetween(today, SEASON_START, SEASON_END)) {
-        dressUpPage(today);
+    if (!IS_NEW_YEAR_PREVIEW && isSeason(new Date())) {
+        dressUpPage();
         startSnow();
     }
 })();

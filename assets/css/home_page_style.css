@@ -593,11 +593,13 @@ body.is-touch .tiles article .image img {
     .tiles article .tile-badge { animation: none; }
 }
 
-/* <------------------------CHRISTMAS SNOWFALL OVERLAY---------------------------> */
-/* Canvas created by snowfall.js. Fixed to the screen so scrolling doesn't affect
-   the snow, and click-through so everything underneath stays usable. Sits above
-   the page but below the Menu button (10000) and the slide-in menu (10002). */
-#snow-overlay {
+/* <------------------------CHRISTMAS AND NEW YEAR OVERLAYS---------------------------> */
+/* Canvases created by snowfall.js and new_year.js (never both at once). Fixed to the
+   screen so scrolling doesn't affect the snow or the fireworks, and click-through so
+   everything underneath stays usable. Sits above the page but below the Menu button
+   (10000) and the slide-in menu (10002). */
+#snow-overlay,
+#new-year-overlay {
     position: fixed;
     top: 0;
     left: 0;
@@ -608,7 +610,8 @@ body.is-touch .tiles article .image img {
     pointer-events: none;
 }
 @media print {
-    #snow-overlay { display: none; }
+    #snow-overlay,
+    #new-year-overlay { display: none; }
 }
 
 /* Catches clicks on the Christmas tree that snowfall.js draws (it also sets the size).
@@ -621,13 +624,15 @@ body.is-touch .tiles article .image img {
     user-select: none;
     clip-path: polygon(50% 0, 66% 4%, 100% 80%, 70% 90%, 70% 100%, 30% 100%, 30% 90%, 0 80%, 34% 4%);
 }
-/* The tree's "Tap me" speech bubble. snowfall.js places it above the tree and adds
-   .is-visible once enough presents have landed. */
+/* The tree's speech bubbles: "Tap me", and now and then a longer one about New Year.
+   snowfall.js places them above the tree and adds .is-visible to one at a time. They tilt
+   gently from side to side around the tip of their tail. */
 :root {
     --tree-bubble-bg: #ffffff;
     --tree-bubble-text: #b3282d;
 }
-#christmas-tree-bubble {
+.christmas-tree-bubble {
+    --tail: 50%; /* distance of the tail from the right edge */
     position: fixed;
     z-index: 9999;
     padding: 0.35em 0.8em;
@@ -637,44 +642,110 @@ body.is-touch .tiles article .image img {
     font-size: 14px;
     font-weight: 700;
     line-height: 1.4;
-    white-space: nowrap;
     filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
-    cursor: pointer;
     user-select: none;
     /* Hidden: shrunk into its tail, so it pops out of the tree. */
     opacity: 0;
     pointer-events: none;
-    transform: translateX(50%) scale(0.3);
-    transform-origin: 50% calc(100% + 8px);
-    transition: opacity 0.2s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    scale: 0.3;
+    transform-origin: calc(100% - var(--tail)) calc(100% + 8px);
+    transition: opacity 0.2s ease, scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation: tree-bubble-tilt 1.6s ease-in-out infinite alternate;
 }
-#christmas-tree-bubble.is-visible {
+.christmas-tree-bubble.is-visible {
     opacity: 1;
-    pointer-events: auto;
-    transform: translateX(50%) scale(1);
+    scale: 1;
 }
-#christmas-tree-bubble::after {     /* the tail, pointing at the tree */
+.christmas-tree-bubble.is-tap {
+    translate: 50% 0; /* centred above the tree */
+    white-space: nowrap;
+    cursor: pointer;
+}
+.christmas-tree-bubble.is-tap.is-visible {
+    pointer-events: auto;
+}
+.christmas-tree-bubble.is-teaser {
+    white-space: pre; /* only breaks where the text says so, so the bubble hugs its longest line */
+    text-align: center;
+}
+.christmas-tree-bubble::after {     /* the tail, pointing at the tree */
     content: "";
     position: absolute;
     top: calc(100% - 1px);
-    left: 50%;
-    margin-left: -7px;
+    right: var(--tail);
+    margin-right: -7px;
     border: solid transparent;
     border-width: 8px 7px 0;
     border-top-color: var(--tree-bubble-bg);
 }
+@keyframes tree-bubble-tilt {
+    from { rotate: -4deg; }
+    to   { rotate: 4deg; }
+}
 @media (prefers-reduced-motion: reduce) {
     #christmas-tree-click-area,
-    #christmas-tree-bubble { display: none; }
+    .christmas-tree-bubble.is-tap { display: none; }
+    .christmas-tree-bubble { animation: none; }
 }
 @media print {
-    #christmas-tree-bubble { display: none; }
+    .christmas-tree-bubble { display: none; }
 }
 
-/* During the season (snowfall.js adds .christmas to <html>) the logo is a wreath,
-   which has too much detail for the normal 2em icon size. It keeps swaying under
-   reduced motion on purpose, like Santa. */
-.christmas #header .logo .symbol img {
+/* Catches clicks on the launch bases that new_year.js draws in both bottom corners (it also
+   sets the size). Cut to the outline of the picture, so the page around it stays clickable. */
+.launch-base-click-area {
+    position: fixed;
+    bottom: 0;
+    z-index: 9999;
+    cursor: pointer;
+    user-select: none;
+    clip-path: polygon(28% 8%, 74% 0, 72% 32%, 88% 44%, 87% 72%, 100% 78%, 100% 100%, 0 100%, 0 72%, 14% 68%, 12% 44%, 28% 32%);
+}
+.launch-base-click-area.is-left {
+    transform: scaleX(-1); /* the left picture is mirrored */
+}
+@media (prefers-reduced-motion: reduce) {
+    .launch-base-click-area { display: none; } /* no fireworks, so nothing to fire */
+}
+
+/* Shown by new_year.js while an image is dragged over the page (it launches as a firework). */
+:root {
+    --drop-hint-color: #d9480f;
+    --drop-hint-bg: rgba(255, 249, 240, 0.85);
+}
+#firework-drop-hint {
+    position: fixed;
+    inset: 16px;
+    z-index: 10001; /* above the Menu button */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1em;
+    border: 3px dashed var(--drop-hint-color);
+    border-radius: 16px;
+    background: var(--drop-hint-bg);
+    color: var(--drop-hint-color);
+    font-size: 1.4em;
+    font-weight: 700;
+    text-align: center;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none; /* the drop itself lands on the page underneath */
+    transition: opacity 0.15s ease, visibility 0.15s;
+}
+#firework-drop-hint.is-visible {
+    visibility: visible;
+    opacity: 1;
+}
+@media print {
+    #firework-drop-hint { display: none; }
+}
+
+/* During Christmas (snowfall.js adds .christmas to <html>) the logo is a wreath, and around
+   New Year (new_year.js adds .new-year) it is the new year's number. Both have too much
+   detail for the normal 2em icon size. They keep swaying under reduced motion on purpose,
+   like Santa. */
+:is(.christmas, .new-year) #header .logo .symbol img {
     width: auto;             /* the New Year picture is wider than it is tall */
     height: 3em;
     transform-origin: 50% 0; /* sways from the top, like it's hanging on a nail */
@@ -687,11 +758,11 @@ body.is-touch .tiles article .image img {
 /* The greeting is short enough to share a row with the wreath on phones; the normal,
    longer name stays stacked under its icon (see HEADER LOGO above). */
 @media (max-width: 480px) {
-    .christmas #header .logo {
+    :is(.christmas, .new-year) #header .logo {
         flex-direction: row;
         align-items: center;
     }
-    .christmas #header .logo .symbol {
+    :is(.christmas, .new-year) #header .logo .symbol {
         margin: 0 0.65em 0 0;
     }
 }
