@@ -1051,8 +1051,13 @@
     }
 
     const today = new Date();
-    if (IS_PREVIEW || isNewYear(today)) {
-        dressUpPage(today);
-        startFireworks(today);
-    }
+    // site_themes.js starts it, unless the visitor turned the themes off in the menu.
+    window.siteThemes.register({
+        name: "new-year",
+        isActive: IS_PREVIEW || isNewYear(today),
+        start() {
+            dressUpPage(today);
+            startFireworks(today);
+        }
+    });
 })();

@@ -78,7 +78,7 @@ I wrote every project up to and including Stream Simulator by hand, with no AI a
 - **[HTML5 UP Phantom](https://html5up.net/phantom)** template as the base layout.
 - **GitHub Pages** hosting, deployed automatically with GitHub Actions.
 - **Google Analytics 4** through Google Tag Manager. You can see the live results on the [Stat page](https://vuila9.github.io/stat/), a public dashboard of the site's own GA4 traffic data.
-- **Holiday themes** drawn on an HTML canvas, which switch themselves on every year. Christmas (December 1 to 30): snowfall across the site, plus Santa and a Christmas tree with a hidden Easter egg on the homepage and About page. New Year (December 31 to January 3): fireworks and drifting ribbons and confetti on the homepage and About page, where you can also drop in any image to see it burst as a firework.
+- **Holiday themes** drawn on an HTML canvas, which switch themselves on every year. Christmas (December 1 to 30): snowfall across the site, plus Santa and a Christmas tree with a hidden Easter egg on the homepage and About page. New Year (December 31 to January 3): fireworks and drifting ribbons and confetti on the homepage and About page, where you can also drop in any image to see it burst as a firework. Visitors can turn all of them off with the switch at the bottom of the menu; adding a new theme turns it back on.
 - SEO basics: Open Graph / Twitter cards, JSON-LD structured data, `sitemap.xml` and `robots.txt`.
 
 **Used in individual projects**

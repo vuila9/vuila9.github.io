@@ -524,20 +524,14 @@ body.is-touch .tiles article .image img {
     -webkit-tap-highlight-color: transparent;
 }
 
-/* <------------------------HEADER LOGO: icon stacked over one-line name---------------------------> */
-/* On phones, put the icon on its own line and the name on a single line beneath
-   it. The name gets a larger, fluid font (bigger than the shared-line version)
-   since it now has the full width; nowrap + tightened spacing keep it one line
-   from small (~320px) up to large phones. */
+/* <------------------------HEADER LOGO: icon and name on one line---------------------------> */
+/* On phones, the name (or a theme's greeting) gets a fluid font; nowrap + tightened
+   spacing keep it on one line beside the icon from small (~320px) up to large phones. */
 @media (max-width: 480px) {
     #header .logo {
         display: flex;
-        flex-direction: column;
-        align-items: flex-start;
+        align-items: center;
         letter-spacing: 0.12em;
-    }
-    #header .logo .symbol {
-        margin: 0 0 0.35em 0;   /* space below the icon (template had margin-right) */
     }
     #header .logo .title {
         white-space: nowrap;
@@ -591,6 +585,65 @@ body.is-touch .tiles article .image img {
 }
 @media (prefers-reduced-motion: reduce) {
     .tiles article .tile-badge { animation: none; }
+}
+
+/* <------------------------THEME SWITCH IN THE MENU---------------------------> */
+/* Turns the seasonal themes on and off (site_themes.js). A <button> made to look like the
+   menu links above it, so most of this undoes the template's button style. */
+:root {
+    --switch-on: #f2849e;
+    --switch-off: rgba(255, 255, 255, 0.3);
+    --switch-knob: #ffffff;
+}
+/* The list fills the menu's full height, which leaves room to push its last item, the
+   switch, to the very bottom. On a screen too short for that, the menu just scrolls. */
+#menu > .inner {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0.5em;
+}
+#menu > .inner > ul {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0;
+}
+#menu > .inner > ul > li:last-child {
+    margin-top: auto;
+}
+#theme-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75em;
+    width: 100%;
+    height: auto;
+    padding: 1em 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+    color: inherit !important; /* the template's button colour is !important too */
+    font-family: inherit;
+    font-size: 1em;
+    line-height: 1.5;
+    text-align: left;
+    white-space: normal;       /* the label may wrap in the narrow menu on phones */
+}
+#theme-switch::after {          /* the track, with the knob drawn as a circle on it */
+    content: "";
+    flex: none;
+    width: 2.75em;
+    height: 1.5em;
+    border-radius: 1em;
+    background: radial-gradient(circle closest-side, var(--switch-knob) 72%, transparent 78%) 0 0 / 1.5em 100% no-repeat var(--switch-off);
+    transition: background-color 0.2s ease, background-position 0.2s ease;
+}
+#theme-switch[aria-checked="true"]::after {
+    background-color: var(--switch-on);
+    background-position: 100% 0;
+}
+@media (max-width: 736px) {
+    #theme-switch { font-size: 0.8em; } /* like the h3 of the links (main.css) */
 }
 
 /* <------------------------CHRISTMAS AND NEW YEAR OVERLAYS---------------------------> */
@@ -754,17 +807,6 @@ body.is-touch .tiles article .image img {
 @keyframes wreath-sway {
     from { transform: rotate(-8deg); }
     to   { transform: rotate(8deg); }
-}
-/* The greeting is short enough to share a row with the wreath on phones; the normal,
-   longer name stays stacked under its icon (see HEADER LOGO above). */
-@media (max-width: 480px) {
-    :is(.christmas, .new-year) #header .logo {
-        flex-direction: row;
-        align-items: center;
-    }
-    :is(.christmas, .new-year) #header .logo .symbol {
-        margin: 0 0.65em 0 0;
-    }
 }
 
 /* Garland in the top left corner during the season: homepage only (the About page shares

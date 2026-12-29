@@ -857,8 +857,13 @@
         });
     }
 
-    if (!IS_NEW_YEAR_PREVIEW && isSeason(new Date())) {
-        dressUpPage();
-        startSnow();
-    }
+    // site_themes.js starts it, unless the visitor turned the themes off in the menu.
+    window.siteThemes.register({
+        name: "christmas",
+        isActive: !IS_NEW_YEAR_PREVIEW && isSeason(new Date()),
+        start() {
+            dressUpPage();
+            startSnow();
+        }
+    });
 })();
