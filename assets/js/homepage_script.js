@@ -15,6 +15,12 @@ document.addEventListener("DOMContentLoaded", function() {
         //     link: "projects/Project_name/Project_name.html"
         // },
         {
+            imageSrc: "assets/img/program_icons/scenery_tile.png",
+            title: "Scenery",
+            desc: "A moonlit mountain palace in 2.5D, painted entirely in code. Release sky lanterns and set off fireworks.",
+            link: "projects/Scenery/Scenery.html"
+        },
+        {
             imageSrc: "projects/3D_Tree/apple-touch-icon.png",
             title: "3D Tree",
             desc: "A 3D tree created with Meshy AI. Post your memes and messages right onto it for everyone to see.",

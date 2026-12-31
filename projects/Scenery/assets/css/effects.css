@@ -1,0 +1,229 @@
+/* Scenery - project-specific styles (the stage follows the 3D Tree page) */
+
+#scenery-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+}
+
+/* Mobile first: an upright window onto the scene that can be dragged sideways. */
+#scenery-frame {
+    position: relative;
+    flex-shrink: 0;
+    width: min(100%, calc((100svh - 160px) * 3 / 4));
+    aspect-ratio: 3 / 4;
+    background: #1c2650;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* Desktop: 2:1 like the scene itself, allowed to grow past the content column (the centred flex parent lets it
+   overflow evenly on both sides) while still fitting the screen's height. */
+@media (min-width: 737px) {
+    #scenery-frame {
+        width: max(100%, min(calc(100vw - 4rem), calc((100vh - 110px) * 2)));
+        aspect-ratio: 2 / 1;
+    }
+}
+
+#scenery-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1.8s ease;
+    cursor: pointer;
+    touch-action: pan-y;            /* sideways moves the scene, up and down still scrolls the page */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.is-zoomed #scenery-canvas {
+    cursor: grab;
+    touch-action: none;             /* zoomed in, a finger moves the scene in every direction */
+}
+.is-zoomed #scenery-canvas:active { cursor: grabbing; }
+#scenery-canvas:focus-visible {
+    outline: 3px solid #ffce7a;
+    outline-offset: -3px;
+}
+.is-ready #scenery-canvas { opacity: 1; }
+
+#scenery-loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    color: #cfdcff;
+    font-size: 0.95rem;
+    transition: opacity 0.8s ease;
+}
+#scenery-loading label { color: inherit; margin: 0; }
+.is-ready #scenery-loading {
+    opacity: 0;
+    pointer-events: none;
+}
+#scenery-progress {
+    width: min(220px, 60%);
+    height: 6px;
+    accent-color: #ffce7a;
+}
+
+/* ===== CLOCK ===== */
+#scenery-clock {
+    position: absolute;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    left: calc(10px + env(safe-area-inset-left, 0px));
+    z-index: 1;
+    padding: 0.35rem 0.6rem;
+    border-radius: 6px;
+    background: rgba(16, 20, 48, 0.55);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    color: #ffce7a;
+    font-family: Consolas, "SF Mono", Menlo, "Courier New", monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    text-shadow: 0 0 8px rgba(255, 176, 84, 0.7);
+    opacity: 0;
+    transition: opacity 0.8s ease;
+    pointer-events: none;           /* clicks go through to the scene */
+}
+.is-ready #scenery-clock { opacity: 1; }
+
+/* ===== MESSAGE ===== */
+#scenery-message {
+    position: absolute;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    z-index: 1;
+    width: max-content;
+    max-width: calc(100% - 130px);  /* clear of the zoom buttons */
+    margin: 0;
+    padding: 0.45rem 0.8rem;
+    border-radius: 6px;
+    background: rgba(16, 20, 48, 0.8);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+    color: #fff;
+    font-size: 0.85rem;
+    line-height: 1.35;
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, 6px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    pointer-events: none;
+}
+#scenery-message.is-shown {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* ===== ZOOM BUTTONS ===== */
+.scenery-zoom {
+    position: absolute;
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 6px;
+    background: rgba(16, 20, 48, 0.55);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+    opacity: 0;
+    transition: opacity 0.8s ease;
+}
+.is-ready .scenery-zoom { opacity: 1; }
+.scenery-zoom button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    color: #fff !important;         /* main.css sets button colours with !important */
+    font-size: 1.25rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1;
+    text-transform: none;
+}
+.scenery-zoom #scenery-zoom-level {
+    height: 28px;
+    font-size: 0.75rem;
+}
+.scenery-zoom button:hover { background: rgba(255, 255, 255, 0.16); }
+.scenery-zoom button:focus-visible {
+    outline: 2px solid #ffce7a;
+    outline-offset: -2px;
+}
+.scenery-zoom button:disabled { opacity: 0.4; }
+
+/* ===== FULLSCREEN ===== */
+#scenery-frame:fullscreen,
+#scenery-frame.scenery-cover {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    border-radius: 0;
+}
+#scenery-frame:fullscreen #scenery-canvas,
+.scenery-cover #scenery-canvas { touch-action: none; }
+
+/* Stands in for fullscreen where the browser has none (iPhone). */
+#scenery-frame.scenery-cover {
+    position: fixed;
+    inset: 0;
+    height: 100dvh;
+    z-index: 1000;
+}
+.scenery-no-scroll { overflow: hidden; }
+
+/* The buttons in the top right corner; only there in fullscreen. */
+.scenery-corner {
+    display: none;
+    position: absolute;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    z-index: 1;
+    flex-direction: column;
+    gap: 8px;
+}
+.scenery-corner button {
+    color: #fff !important;         /* main.css sets button colours with !important */
+    background: rgba(20, 26, 60, 0.45);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+#scenery-frame:fullscreen .scenery-corner,
+.scenery-cover .scenery-corner { display: flex; }
+
+/* Just the picture: the buttons and the clock are hidden until the scene is clicked. */
+.is-bare #scenery-clock,
+.is-bare .scenery-zoom,
+.is-bare .scenery-corner { visibility: hidden; }
+
+/* ===== CONTROLS ===== */
+.scenery-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+}
+#scenery-fireworks[hidden] { display: none; }
+.scenery-hint {
+    margin: 0;
+    font-size: 0.8rem;
+    text-align: center;
+    opacity: 0.6;
+}

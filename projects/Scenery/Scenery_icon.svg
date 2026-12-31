@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#26316e"/>
+      <stop offset="1" stop-color="#5f8bdc"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d2543c"/>
+      <stop offset="1" stop-color="#ffd884"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="12" fill="url(#sky)"/>
+  <path d="M0 50 L14 36 L24 44 L42 28 L64 48 V52 A12 12 0 0 1 52 64 H12 A12 12 0 0 1 0 52 Z" fill="#1d2550"/>
+  <path d="M22 14 Q32 8 42 14 Q48 25 43 35 Q41 42 38 46 H26 Q23 42 21 35 Q16 25 22 14 Z" fill="url(#paper)"/>
+  <ellipse cx="32" cy="41" rx="3" ry="4" fill="#fffbe0"/>
+  <path d="M32 46 V51 M30 51 H34 V59 H30 Z" fill="#f3dccb" stroke="#f3dccb"/>
+</svg>
