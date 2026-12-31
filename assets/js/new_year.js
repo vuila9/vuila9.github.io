@@ -2,8 +2,13 @@
 // New Year theme for the homepage and the About page: fireworks, their ribbons and paper bits
 // drifting down, plus a New Year logo and greeting in the header. It takes over from the Christmas theme (snowfall.js) on December 31.
 //
+// Project pages only get the ribbons and paper, so nothing distracts from the game or tool:
+//   <script src="../../assets/js/new_year.js" data-ribbons-only></script>
+//
 // Everything is drawn on one fixed, click-through <canvas> that covers the screen; its
-// layer is set by the #new-year-overlay rule in home_page_style.css.
+// layer is set by the #new-year-overlay rule in each page's stylesheet: in front of the
+// homepage (home_page_style.css), but behind the content of project pages
+// (project_page_style.css).
 //
 // On desktop, some fireworks are big ones that spell out a greeting or show a picture. The
 // script tag names the picture and the year that is drawn in it:
@@ -29,6 +34,9 @@
     // http://localhost:8000/?newyear. Does nothing on the live site.
     const IS_PREVIEW = ["localhost", "127.0.0.1"].includes(window.location.hostname)
         && new URLSearchParams(window.location.search).has("newyear");
+
+    // No fireworks, and files dropped on the page are left alone (some tools use them).
+    const RIBBONS_ONLY = document.currentScript?.hasAttribute("data-ribbons-only") ?? false;
 
     const MAX_FRAME_TIME = 0.05;                   // s; stops everything jumping after a hidden tab
 
@@ -977,7 +985,7 @@
             const isCalm = reducedMotion.matches;
             updatePieces(elapsed, time / 1000, isCalm);     // furthest back
             // Flashes and bursts are what reduced motion is there to prevent.
-            if (!isCalm) updateFireworks(elapsed);
+            if (!isCalm && !RIBBONS_ONLY) updateFireworks(elapsed);
             drawBases(elapsed);     // in front, so the rockets come out of the barrel
             window.requestAnimationFrame(animate);
         }
@@ -1033,7 +1041,7 @@
         }
 
         resize();
-        addDropZone();
+        if (!RIBBONS_ONLY) addDropZone();
         window.addEventListener("resize", resize);
         window.requestAnimationFrame(animate);
     }

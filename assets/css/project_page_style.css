@@ -243,10 +243,12 @@ body.is-touch .tiles article .image img {
     -webkit-tap-highlight-color: transparent;
 }
 
-/* ===== CHRISTMAS SNOWFALL ===== */
-/* Canvas created by assets/js/snowfall.js. Unlike on the homepage, it sits behind all
-   the page's content, so the snow never covers the game, video or tool on the page. */
-#snow-overlay {
+/* ===== CHRISTMAS SNOWFALL AND NEW YEAR RIBBONS ===== */
+/* Canvases created by assets/js/snowfall.js and new_year.js (never both at once). Unlike on
+   the homepage, they sit behind all the page's content, so the snow and the ribbons never
+   cover the game, video or tool on the page. */
+#snow-overlay,
+#new-year-overlay {
     position: fixed;
     top: 0;
     left: 0;
@@ -257,7 +259,8 @@ body.is-touch .tiles article .image img {
     pointer-events: none;
 }
 @media print {
-    #snow-overlay { display: none; }
+    #snow-overlay,
+    #new-year-overlay { display: none; }
 }
 
 /* ===== INFO NOTE POPUP ===== */
